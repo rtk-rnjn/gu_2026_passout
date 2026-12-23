@@ -9,11 +9,14 @@ from typing import ClassVar
 
 from rich.markup import escape
 from rich.text import Text
+from textual import events
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, ScrollableContainer, Vertical
+from textual.geometry import Size
 from textual.screen import ModalScreen
 from textual.widgets import (
+    Button,
     DataTable,
     Footer,
     Input,
@@ -34,7 +37,10 @@ from utils import (
 )
 
 DATA_FILE = Path("data.csv")
-
+BP_XS = 52  # Small & standard mobile (320px..430px)
+BP_NARROW = 90  # Large mobile & portrait tablet (up to ~768px)
+BP_MD = 120  # Landscape tablet & compact desktop
+BP_SHORT = 22  # Short terminal / mobile virtual keyboard open
 
 BLK_FULL = "\N{FULL BLOCK}"
 BLK_FRAC = (
@@ -90,6 +96,26 @@ TOPPER_MODES = (
     ("div", "Division Toppers"),
 )
 
+TAB_LABELS_WIDE = {
+    "tab-1": "1 Overview",
+    "tab-2": "2 Programmes",
+    "tab-3": "3 Trends & Qualifications",
+    "tab-4": "4 Toppers",
+    "tab-5": "5 Compare",
+    "tab-6": "6 Quality",
+    "tab-7": "7 Guide",
+}
+
+TAB_LABELS_COMPACT = {
+    "tab-1": "1 Overview",
+    "tab-2": "2 Progs",
+    "tab-3": "3 Trends",
+    "tab-4": "4 Toppers",
+    "tab-5": "5 Compare",
+    "tab-6": "6 Quality",
+    "tab-7": "7 Guide",
+}
+
 
 def _bar_string(ratio: float, width: int) -> tuple[str, str]:
     """Return (filled_part, track_part) using 1/8-block horizontal precision."""
@@ -115,7 +141,8 @@ def draw_hbar_chart(
 
     label_w = max(len(r[0]) for r in rows)
     val_w = max(len(r[2]) for r in rows)
-    bar_w = max(12, width - label_w - val_w - 4)
+    min_bar = 8 if width < BP_XS else 12
+    bar_w = max(min_bar, width - label_w - val_w - 4)
     denom = max_val if max_val > 0 else 1.0
 
     for i, (label, val, val_text, style) in enumerate(rows):
@@ -137,7 +164,7 @@ def draw_hbar_chart(
 
 def draw_boxplot(t: dict, width: int, student_cgpa: float | None = None) -> Text:
     out = Text(no_wrap=True, overflow="ignore")
-    track_w = max(24, width - 2)
+    track_w = max(20, width - 2)
     lo, hi = t["low"], t["top"]
     span = hi - lo
 
@@ -176,10 +203,16 @@ def draw_boxplot(t: dict, width: int, student_cgpa: float | None = None) -> Text
         out.append(tag, style="bold #4ade80")
 
     out.append("\n ")
-    legend = (
-        f"Low {lo:.2f} {SEPERATOR} Q1 {t['q1']:.2f} {SEPERATOR} "
-        f"Median {t['median']:.2f} {SEPERATOR} Q3 {t['q3']:.2f} {SEPERATOR} Top {hi:.2f}"
-    )
+    if width < 56:
+        legend = (
+            f"Low {lo:.2f} {SEPERATOR} Q1 {t['q1']:.2f} {SEPERATOR} Med {t['median']:.2f}\n "
+            f"Q3 {t['q3']:.2f} {SEPERATOR} Top {hi:.2f}"
+        )
+    else:
+        legend = (
+            f"Low {lo:.2f} {SEPERATOR} Q1 {t['q1']:.2f} {SEPERATOR} "
+            f"Median {t['median']:.2f} {SEPERATOR} Q3 {t['q3']:.2f} {SEPERATOR} Top {hi:.2f}"
+        )
     out.append(legend, style="#94a3b8")
     return out
 
@@ -405,9 +438,10 @@ class HelpModal(ModalScreen):
             background: rgba(10, 12, 16, 0.78);
         }
         #help-dialog {
-            width: 84;
+            width: 92%;
+            max-width: 84;
             height: auto;
-            max-height: 85%;
+            max-height: 90%;
             background: #181c24;
             border: heavy #38bdf8;
             padding: 1 2;
@@ -416,13 +450,24 @@ class HelpModal(ModalScreen):
             height: auto;
             max-height: 1fr;
             overflow-y: auto;
-            overflow-x: auto;
+            overflow-x: hidden;
+        }
+        #help-footer-row {
+            margin-top: 1;
+            height: auto;
+            align-vertical: middle;
         }
         #help-footer {
-            margin-top: 1;
-            height: 1;
+            width: 1fr;
+            height: auto;
             color: #64748b;
-            text-align: right;
+        }
+        #help-close {
+            min-width: 9;
+            height: 3;
+            border: solid #38bdf8;
+            background: #1e293b;
+            color: #f8fafc;
         }
         """
     )
@@ -435,9 +480,13 @@ class HelpModal(ModalScreen):
         with Vertical(id="help-dialog"):
             with ScrollableContainer(id="help-scroll"):
                 yield Static(format_help_card(self.topic_key))
-            yield Static(
-                "Press Esc or Enter to close", id="help-footer"
-            )
+            with Horizontal(id="help-footer-row"):
+                yield Static("Esc / Enter to close", id="help-footer")
+                yield Button("Close", id="help-close")
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "help-close":
+            self.dismiss()
 
 
 class MatchModal(ModalScreen):
@@ -453,15 +502,16 @@ class MatchModal(ModalScreen):
             background: rgba(10, 12, 16, 0.78);
         }
         #match-dialog {
-            width: 90%;
+            width: 94%;
             max-width: 120;
-            height: 22;
+            height: 85%;
+            max-height: 26;
             background: #181c24;
             border: heavy #38bdf8;
             padding: 1 2;
         }
         #match-title {
-            height: 1;
+            height: auto;
             margin-bottom: 1;
         }
         #match-table {
@@ -470,6 +520,22 @@ class MatchModal(ModalScreen):
             border: solid #2a3140;
             overflow-x: auto;
             overflow-y: auto;
+        }
+        #match-actions {
+            margin-top: 1;
+            height: auto;
+            align-horizontal: right;
+        }
+        #match-actions Button {
+            min-width: 8;
+            height: 3;
+            margin-left: 1;
+            border: solid #334155;
+            background: #232936;
+            color: #f8fafc;
+        }
+        #match-open {
+            border: solid #38bdf8;
         }
         """
     )
@@ -493,6 +559,14 @@ class MatchModal(ModalScreen):
                 id="match-title",
             )
             yield DataTable(id="match-table", cursor_type="row")
+            with Horizontal(id="match-actions"):
+                yield Button(
+                    "Add" if self.target_mode == "compare" else "Open",
+                    id="match-open",
+                )
+                if self.target_mode != "compare":
+                    yield Button("+ Compare", id="match-cmp")
+                yield Button("Cancel", id="match-cancel")
 
     def on_mount(self) -> None:
         table = self.query_one("#match-table", DataTable)
@@ -515,6 +589,16 @@ class MatchModal(ModalScreen):
                 f"{s['cgpa']:.2f}",
             )
         table.focus()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        bid = event.button.id
+        table = self.query_one("#match-table", DataTable)
+        if bid == "match-cancel":
+            self.action_cancel()
+        elif bid == "match-cmp":
+            self.action_add_to_compare()
+        elif bid == "match-open" and 0 <= table.cursor_row < len(self.matches):
+            self.dismiss((self.target_mode, self.matches[table.cursor_row]))
 
     def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
         if 0 <= event.cursor_row < len(self.matches):
@@ -579,12 +663,14 @@ class Explorer(App):
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="topbar"):
-            yield Static(
-                f"[bold #38bdf8]CGPA Explorer[/]  [#94a3b8]{len(self.students)} students {SEPERATOR} {len(self.stats)} programmes[/]",
-                id="brand",
-            )
+            with Horizontal(id="brand-row"):
+                yield Static(
+                    f"[bold #38bdf8]CGPA Explorer[/]  [#94a3b8]{len(self.students)} students {SEPERATOR} {len(self.stats)} programmes[/]",
+                    id="brand",
+                )
+                yield Button("?", id="btn-help", classes="action-btn")
             yield Input(
-                placeholder="Name / Admission Number / Enrollment Number",
+                placeholder="Search Name / Admission Number / Enrollment Number",
                 id="adm-input",
                 classes="flat-input",
             )
@@ -593,7 +679,9 @@ class Explorer(App):
 
         with TabbedContent(id="tabs"):
             with TabPane("1 Overview", id="tab-1"):
-                yield ScrollPanel("", id="student-bar", classes="status-bar-scroll")
+                with Horizontal(id="student-bar-row"):
+                    yield ScrollPanel("", id="student-bar", classes="status-bar-scroll")
+                    yield Button("+ Compare", id="btn-ov-compare", classes="action-btn")
                 with Horizontal(classes="kpi-row"):
                     yield ScrollPanel("", id="kpi-cgpa", classes="kpi")
                     yield ScrollPanel("", id="kpi-rank", classes="kpi kpi-green")
@@ -616,6 +704,9 @@ class Explorer(App):
             with TabPane("2 Programmes", id="tab-2"):
                 with Horizontal(classes="bar-row"):
                     yield ScrollPanel("", id="prog-bar", classes="bar-text")
+                    with Horizontal(classes="action-group"):
+                        yield Button("Sort", id="btn-prog-sort", classes="action-btn")
+                        yield Button("Rev", id="btn-prog-rev", classes="action-btn")
                     yield Input(
                         placeholder="Filter programmes (f)",
                         id="prog-filter",
@@ -641,6 +732,11 @@ class Explorer(App):
             with TabPane("4 Toppers", id="tab-4"):
                 with Horizontal(classes="bar-row"):
                     yield ScrollPanel("", id="top-bar", classes="bar-text")
+                    with Horizontal(classes="action-group"):
+                        yield Button("Board", id="btn-top-board", classes="action-btn")
+                        yield Button("Sort", id="btn-top-sort", classes="action-btn")
+                        yield Button("Rev", id="btn-top-rev", classes="action-btn")
+                        yield Button("+ Cmp", id="btn-top-cmp", classes="action-btn")
                     yield Input(
                         placeholder="Filter name / ID / programme / date (f)",
                         id="top-filter",
@@ -655,6 +751,10 @@ class Explorer(App):
             with TabPane("5 Compare", id="tab-5"):
                 with Horizontal(classes="bar-row"):
                     yield ScrollPanel("", id="cmp-bar", classes="bar-text")
+                    with Horizontal(classes="action-group"):
+                        yield Button("Sort", id="btn-cmp-sort", classes="action-btn")
+                        yield Button("Del", id="btn-cmp-del", classes="action-btn")
+                        yield Button("Clear", id="btn-cmp-clr", classes="action-btn")
                     yield Input(
                         placeholder="Add student by Name / Admission / Enrollment",
                         id="cmp-input",
@@ -684,7 +784,7 @@ class Explorer(App):
 
             with TabPane("7 Guide", id="tab-7"):
                 yield Static(
-                    "[#94a3b8]Select any term or mathematical notation on the left to see a plain-language explanation.[/]",
+                    "[#94a3b8]Select any term or mathematical notation to see a plain-language explanation.[/]",
                     classes="status-bar",
                 )
                 with Horizontal(id="guide-split"):
@@ -707,6 +807,57 @@ class Explorer(App):
         self._rebuild_compare()
         self._populate_data_quality()
         self._rebuild_guide_table()
+        self._apply_responsive_layout(self.size)
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        bid = event.button.id
+        if isinstance(self.focused, Input):
+            self.set_focus(None)
+        if bid == "btn-help":
+            self.push_screen(HelpModal("math_notations"))
+        elif bid == "btn-ov-compare":
+            if self.current_student is not None:
+                self._add_to_compare(self.current_student)
+                self.notify(f"Added {self.current_student['name']} to Compare")
+            else:
+                self.notify("Search and select a student first.")
+        elif bid in ("btn-prog-sort", "btn-top-sort", "btn-cmp-sort"):
+            self.action_cycle_sort()
+        elif bid in ("btn-prog-rev", "btn-top-rev"):
+            self.action_reverse_sort()
+        elif bid == "btn-top-board":
+            self.action_cycle_toppers()
+        elif bid == "btn-top-cmp":
+            self.action_add_current_compare()
+        elif bid == "btn-cmp-del":
+            self.action_remove_compare()
+        elif bid == "btn-cmp-clr":
+            self.action_clear_compare()
+
+    def on_resize(self, event: events.Resize) -> None:
+        self._apply_responsive_layout(event.size)
+
+    def _apply_responsive_layout(self, size: Size) -> None:
+        w, h = size.width, size.height
+        is_xs = w < BP_XS
+        is_narrow = w < BP_NARROW
+        is_md = BP_NARROW <= w < BP_MD
+        is_short = h < BP_SHORT
+
+        self.screen.set_class(is_xs, "-xs")
+        self.screen.set_class(is_narrow, "-narrow")
+        self.screen.set_class(is_md, "-md")
+        self.screen.set_class(is_short, "-short")
+
+        labels = TAB_LABELS_COMPACT if is_narrow else TAB_LABELS_WIDE
+        tabs_widget = self.query_one("#tabs", TabbedContent)
+        for tab_id, label in labels.items():
+            try:
+                tab = tabs_widget.get_tab(tab_id)
+                if str(tab.label) != label:
+                    tab.label = label
+            except Exception:
+                pass
 
     def _set_panel_titles(self) -> None:
         titles = {

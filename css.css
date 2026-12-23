@@ -19,14 +19,22 @@ Screen {
     scrollbar-background-hover: #151820;
     scrollbar-background-active: #151820;
 }
+
 #topbar {
-    height: 1;
+    height: auto;
+    min-height: 1;
     background: #181c24;
     padding: 0 1;
+    align-vertical: middle;
+}
+#brand-row {
+    width: 1fr;
+    height: auto;
+    align-vertical: middle;
 }
 #brand {
     width: 1fr;
-    height: 1;
+    height: auto;
     color: #f8fafc;
 }
 .flat-input {
@@ -39,11 +47,38 @@ Screen {
 .flat-input:focus {
     background: #2b3344;
 }
-#adm-input { width: 42; }
-#prog-filter { width: 32; }
-#top-filter { width: 34; }
-#cmp-input { width: 38; }
-#guide-filter { width: 1fr; margin-bottom: 1; }
+#adm-input { width: 42; max-width: 48%; }
+#prog-filter { width: 32; max-width: 40%; }
+#top-filter { width: 34; max-width: 40%; }
+#cmp-input { width: 38; max-width: 42%; }
+#guide-filter { width: 100%; margin-bottom: 1; }
+
+/* Compact touch-friendly action buttons */
+.action-group {
+    width: auto;
+    height: auto;
+    align-vertical: middle;
+}
+.action-btn {
+    min-width: 5;
+    height: 1;
+    border: none;
+    background: #232936;
+    color: #cbd5e1;
+    padding: 0 1;
+    margin-left: 1;
+}
+.action-btn:hover {
+    background: #2b3344;
+    color: #38bdf8;
+}
+.action-btn:focus {
+    background: #334155;
+    color: #38bdf8;
+    text-style: bold;
+}
+
+/* Tabs */
 TabbedContent, ContentSwitcher {
     height: 1fr;
     overflow: hidden;
@@ -62,8 +97,14 @@ Tab.-active {
     color: #38bdf8;
     text-style: bold;
 }
+
+/* Status & filter bars */
+#status-bar {
+    display: none;
+}
 .status-bar {
-    height: 1;
+    height: auto;
+    min-height: 1;
     padding: 0 1;
     background: #181c24;
     color: #94a3b8;
@@ -77,9 +118,11 @@ Tab.-active {
     overflow-y: hidden;
 }
 .bar-row {
-    height: 1;
+    height: auto;
+    min-height: 1;
     background: #181c24;
     padding: 0 1;
+    align-vertical: middle;
 }
 .bar-text {
     width: 1fr;
@@ -88,6 +131,19 @@ Tab.-active {
     overflow-x: auto;
     overflow-y: hidden;
 }
+#student-bar-row {
+    height: auto;
+    background: #181c24;
+    padding: 0 1;
+    align-vertical: middle;
+}
+#student-bar {
+    width: 1fr;
+    height: 2;
+    padding: 0;
+}
+
+/* KPI rows */
 .kpi-row {
     height: 3;
     margin-top: 1;
@@ -107,6 +163,7 @@ Tab.-active {
 .kpi-amber { border-left: heavy #facc15; }
 .kpi-purple { border-left: heavy #a78bfa; }
 .kpi-rose { border-left: heavy #fb7185; }
+
 .panel {
     background: #181c24;
     border: solid #2a3140;
@@ -123,6 +180,7 @@ Tab.-active {
     width: 1fr;
     height: auto;
 }
+
 #dash-body, #prog-split, #trends-split, #top-split, #cmp-split, #dq-split, #guide-split {
     height: 1fr;
     margin-top: 1;
@@ -137,6 +195,7 @@ Tab.-active {
 #split-panel { height: 1fr; }
 #user-math-panel { height: 1fr; }
 #prog-mini-panel { height: 7; }
+
 #prog-table {
     width: 56%;
     height: 1fr;
@@ -150,12 +209,14 @@ Tab.-active {
 #prog-bands-panel { height: 1fr; }
 #prog-box-panel { height: 6; }
 #prog-math-panel { height: 11; }
+
 #trends-left { width: 52%; height: 1fr; margin-right: 1; overflow: hidden; }
 #trends-right { width: 48%; height: 1fr; overflow: hidden; }
 #year-bars-panel { height: 1fr; }
 #year-spark-panel { height: 7; }
 #qual-panel { height: 1fr; }
 #div-panel { height: 1fr; }
+
 #top-table {
     width: 66%;
     height: 1fr;
@@ -168,6 +229,7 @@ Tab.-active {
 #top-right { width: 34%; height: 1fr; overflow: hidden; }
 #top-card { height: 1fr; }
 #top-cmp { height: 8; }
+
 #cmp-table {
     width: 58%;
     height: 1fr;
@@ -181,11 +243,13 @@ Tab.-active {
 #cmp-cgpa-chart { height: 1fr; }
 #cmp-z-chart { height: 1fr; }
 #cmp-summary { height: 6; }
+
 #dq-left { width: 48%; height: 1fr; margin-right: 1; overflow: hidden; }
 #dq-right { width: 52%; height: 1fr; overflow: hidden; }
 #dq-checks { height: 1fr; }
 #dq-complete { height: 1fr; }
 #dq-issues { height: 8; }
+
 #guide-left { width: 34%; height: 1fr; margin-right: 1; overflow: hidden; }
 #guide-table {
     height: 1fr;
@@ -201,4 +265,241 @@ Tab.-active {
     overflow-x: hidden;
     overflow-y: auto;
 }
+
 Footer { background: #151820; }
+
+Screen.-md #tab-1 {
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+Screen.-md #dash-body {
+    layout: grid;
+    grid-size: 2;
+    grid-columns: 1fr 1fr;
+    grid-gutter: 1 1;
+    height: auto;
+}
+Screen.-md #left-col,
+Screen.-md #mid-col {
+    width: 100%;
+    height: auto;
+    margin-right: 0;
+}
+Screen.-md #right-col {
+    column-span: 2;
+    width: 100%;
+    height: auto;
+}
+Screen.-md #bands-panel { height: 13; }
+Screen.-md #box-panel { height: 6; }
+Screen.-md #compare-panel { height: 7; }
+Screen.-md #split-panel { height: 12; }
+Screen.-md #user-math-panel { height: 13; }
+Screen.-md #prog-mini-panel { height: 8; }
+
+Screen.-md #prog-table { width: 52%; }
+Screen.-md #prog-right { width: 48%; }
+Screen.-md #top-table { width: 58%; }
+Screen.-md #top-right { width: 42%; }
+Screen.-md #cmp-table { width: 54%; }
+Screen.-md #cmp-right { width: 46%; }
+
+Screen.-narrow TabPane {
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0 1;
+}
+
+Screen.-narrow #topbar {
+    layout: vertical;
+    height: auto;
+    padding: 0 1 1 1;
+}
+Screen.-narrow #brand-row {
+    width: 100%;
+    margin-bottom: 0;
+}
+Screen.-narrow .flat-input {
+    width: 100%;
+    max-width: 100%;
+    height: 3;
+    border: solid #334155;
+    padding: 0 1;
+}
+Screen.-narrow .flat-input:focus {
+    border: solid #38bdf8;
+}
+Screen.-narrow #adm-input,
+Screen.-narrow #prog-filter,
+Screen.-narrow #top-filter,
+Screen.-narrow #cmp-input {
+    width: 100%;
+    max-width: 100%;
+    margin-top: 0;
+}
+
+Screen.-narrow .bar-row {
+    layout: vertical;
+    height: auto;
+    padding: 0 1;
+}
+Screen.-narrow .bar-text {
+    width: 100%;
+    height: 2;
+}
+Screen.-narrow .action-group {
+    width: 100%;
+    height: auto;
+    margin-bottom: 1;
+}
+Screen.-narrow .action-btn {
+    height: 3;
+    border: solid #334155;
+    margin-left: 0;
+    margin-right: 1;
+}
+Screen.-narrow #student-bar-row {
+    layout: vertical;
+    height: auto;
+}
+Screen.-narrow #student-bar {
+    width: 100%;
+    height: 2;
+}
+
+Screen.-narrow .kpi-row {
+    layout: grid;
+    grid-size: 2;
+    grid-columns: 1fr 1fr;
+    grid-gutter: 1 1;
+    height: auto;
+    margin-top: 1;
+}
+Screen.-narrow .kpi {
+    width: 100%;
+    height: 3;
+    margin-right: 0;
+}
+
+Screen.-narrow #dash-body,
+Screen.-narrow #prog-split,
+Screen.-narrow #trends-split,
+Screen.-narrow #top-split,
+Screen.-narrow #cmp-split,
+Screen.-narrow #dq-split,
+Screen.-narrow #guide-split {
+    layout: vertical;
+    height: auto;
+    overflow: hidden;
+}
+
+Screen.-narrow #left-col,
+Screen.-narrow #mid-col,
+Screen.-narrow #right-col,
+Screen.-narrow #prog-right,
+Screen.-narrow #trends-left,
+Screen.-narrow #trends-right,
+Screen.-narrow #top-right,
+Screen.-narrow #cmp-right,
+Screen.-narrow #dq-left,
+Screen.-narrow #dq-right,
+Screen.-narrow #guide-left {
+    width: 100%;
+    height: auto;
+    margin-right: 0;
+    overflow: hidden;
+}
+
+Screen.-narrow .panel {
+    margin-bottom: 1;
+}
+Screen.-narrow #bands-panel { height: 13; }
+Screen.-narrow #box-panel { height: 7; }
+Screen.-narrow #compare-panel { height: 7; }
+Screen.-narrow #split-panel { height: 13; }
+Screen.-narrow #user-math-panel { height: 14; }
+Screen.-narrow #prog-mini-panel { height: 9; }
+
+Screen.-narrow #prog-table {
+    width: 100%;
+    height: 14;
+    margin-right: 0;
+    margin-bottom: 1;
+}
+Screen.-narrow #prog-bands-panel { height: 12; }
+Screen.-narrow #prog-box-panel { height: 7; }
+Screen.-narrow #prog-math-panel { height: 12; }
+
+Screen.-narrow #year-bars-panel { height: 14; }
+Screen.-narrow #year-spark-panel { height: 8; }
+Screen.-narrow #qual-panel { height: 11; }
+Screen.-narrow #div-panel { height: 11; }
+
+Screen.-narrow #top-table {
+    width: 100%;
+    height: 15;
+    margin-right: 0;
+    margin-bottom: 1;
+}
+Screen.-narrow #top-card { height: 12; }
+Screen.-narrow #top-cmp { height: 8; }
+
+Screen.-narrow #cmp-table {
+    width: 100%;
+    height: 12;
+    margin-right: 0;
+    margin-bottom: 1;
+}
+Screen.-narrow #cmp-cgpa-chart { height: 10; }
+Screen.-narrow #cmp-z-chart { height: 10; }
+Screen.-narrow #cmp-summary { height: 7; }
+
+Screen.-narrow #dq-checks { height: 14; }
+Screen.-narrow #dq-complete { height: 12; }
+Screen.-narrow #dq-issues { height: 9; }
+
+Screen.-narrow #guide-table {
+    width: 100%;
+    height: 12;
+    margin-bottom: 1;
+}
+Screen.-narrow #guide-detail {
+    width: 100%;
+    height: 18;
+    padding: 1 1;
+}
+
+Screen.-xs TabPane {
+    padding: 0;
+}
+Screen.-xs .kpi-row {
+    grid-size: 1;
+    grid-columns: 1fr;
+    grid-gutter: 0 0;
+}
+Screen.-xs .kpi {
+    margin-bottom: 1;
+}
+Screen.-xs #topbar {
+    padding: 0 1;
+}
+Screen.-xs .action-btn {
+    min-width: 4;
+    padding: 0 1;
+}
+
+Screen.-short Footer {
+    display: none;
+}
+Screen.-short .kpi-row {
+    margin-top: 0;
+}
+Screen.-short #dash-body,
+Screen.-short #prog-split,
+Screen.-short #trends-split,
+Screen.-short #top-split,
+Screen.-short #cmp-split,
+Screen.-short #dq-split,
+Screen.-short #guide-split {
+    margin-top: 0;
+}

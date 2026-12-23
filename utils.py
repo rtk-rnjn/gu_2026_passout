@@ -141,14 +141,14 @@ def load(path: Path):
     skipped = 0
 
     col_present = {
-        "Admn": c_adm is not None,
-        "Enrol": c_enr is not None,
+        "Admission Number": c_adm is not None,
+        "Enrollment Number": c_enr is not None,
         "Name": c_name is not None,
         "Programme": c_prog is not None,
         "CGPA": c_cgpa is not None,
         "Division": c_div is not None,
-        "Grad Date": c_year is not None,
-        "Qual": c_qual is not None,
+        "Graduation Date": c_year is not None,
+        "Qualification": c_qual is not None,
     }
     filled_counts = Counter()
     missing_counts = Counter()
@@ -174,14 +174,14 @@ def load(path: Path):
         qual_raw = cell(row, c_qual)
 
         for key, val in (
-            ("Admn", adm_raw),
-            ("Enrol", enr_raw),
+            ("Admission Number", adm_raw),
+            ("Enrollment Number", enr_raw),
             ("Name", name_raw),
             ("Programme", prog_raw),
             ("CGPA", cg_raw),
             ("Division", div_raw),
-            ("Grad Date", yr_raw),
-            ("Qual", qual_raw),
+            ("Graduation Date", yr_raw),
+            ("Qualification", qual_raw),
         ):
             if col_present[key]:
                 if val:
@@ -214,7 +214,7 @@ def load(path: Path):
             else:
                 invalid_year += 1
                 if len(issues) < 8:
-                    issues.append(f"Row {r_idx}: invalid grad date '{yr_raw}'")
+                    issues.append(f"Row {r_idx}: invalid graduation date '{yr_raw}'")
 
         try:
             cg = float(cg_raw)
@@ -238,7 +238,7 @@ def load(path: Path):
         if _check_cgpa_div_mismatch(cg, div):
             cgpa_div_mismatch += 1
             if len(issues) < 8:
-                issues.append(f"Row {r_idx}: CGPA {cg:.2f} vs Div '{div}'")
+                issues.append(f"Row {r_idx}: CGPA {cg:.2f} vs Division '{div}'")
 
         students.append(
             {

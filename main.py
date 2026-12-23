@@ -11,7 +11,7 @@ from rich.markup import escape
 from rich.text import Text
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical
+from textual.containers import Horizontal, ScrollableContainer, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import (
     DataTable,
@@ -71,9 +71,9 @@ SEPERATOR = "\N{FULLWIDTH VERTICAL LINE}"
 PROG_SORT_COLS = (
     ("prog", "Programme", False),
     ("n", "N", True),
-    ("share_pct", "Shr%", True),
+    ("share_pct", "Share %", True),
     ("mean", "Mean", True),
-    ("median", "Med", True),
+    ("median", "Median", True),
     ("std", "Std", True),
     ("top", "Top", True),
     ("skew", "Skew", True),
@@ -85,7 +85,7 @@ TOPPER_MODES = (
     ("top100", "Top 100 Overall"),
     ("bot100", "Bottom 100 Overall"),
     ("prog", "Programme Toppers"),
-    ("year", "Grad Period Toppers"),
+    ("year", "Graduation Period Toppers"),
     ("qual", "Qualification Toppers"),
     ("div", "Division Toppers"),
 )
@@ -108,14 +108,14 @@ def draw_hbar_chart(
     max_val: float,
     highlight_idx: int | None = None,
 ) -> Text:
-    out = Text()
+    out = Text(no_wrap=True, overflow="ignore")
     if not rows:
         out.append("No data available.", style="#64748b")
         return out
 
     label_w = max(len(r[0]) for r in rows)
     val_w = max(len(r[2]) for r in rows)
-    bar_w = max(6, width - label_w - val_w - 4)
+    bar_w = max(12, width - label_w - val_w - 4)
     denom = max_val if max_val > 0 else 1.0
 
     for i, (label, val, val_text, style) in enumerate(rows):
@@ -136,8 +136,8 @@ def draw_hbar_chart(
 
 
 def draw_boxplot(t: dict, width: int, student_cgpa: float | None = None) -> Text:
-    out = Text()
-    track_w = max(20, width - 2)
+    out = Text(no_wrap=True, overflow="ignore")
+    track_w = max(24, width - 2)
     lo, hi = t["low"], t["top"]
     span = hi - lo
 
@@ -178,9 +178,9 @@ def draw_boxplot(t: dict, width: int, student_cgpa: float | None = None) -> Text
     out.append("\n ")
     legend = (
         f"Low {lo:.2f} {SEPERATOR} Q1 {t['q1']:.2f} {SEPERATOR} "
-        f"Med {t['median']:.2f} {SEPERATOR} Q3 {t['q3']:.2f} {SEPERATOR} Top {hi:.2f}"
+        f"Median {t['median']:.2f} {SEPERATOR} Q3 {t['q3']:.2f} {SEPERATOR} Top {hi:.2f}"
     )
-    out.append(legend[:track_w], style="#94a3b8")
+    out.append(legend, style="#94a3b8")
     return out
 
 
@@ -191,7 +191,7 @@ def draw_split_and_zruler(
     actual_pct: float | None = None,
     norm_cdf: float | None = None,
 ) -> Text:
-    out = Text()
+    out = Text(no_wrap=True, overflow="ignore")
     total = sum(c for _, c, _ in segments) or 1
     bar_w = max(14, width - 2)
 
@@ -208,12 +208,13 @@ def draw_split_and_zruler(
             out.append(BLK_FULL * seg_w, style=color)
     out.append("\n")
 
+    label_w = max((len(label) for label, _, _ in segments), default=11)
     for label, count, color in segments:
         pct = 100.0 * count / total
         out.append("\n ")
         out.append(BLK_FULL * 2, style=color)
-        out.append(f" {label:<11}", style="#e2e8f0")
-        out.append(f"{count:>4}", style="bold #f8fafc")
+        out.append(f" {label:<{label_w}}", style="#e2e8f0")
+        out.append(f" {count:>4}", style="bold #f8fafc")
         out.append(f" ({pct:5.1f}%)", style="#94a3b8")
 
     out.append("\n\n ")
@@ -233,23 +234,26 @@ def draw_split_and_zruler(
                 out.append(BOX_H, style="#475569")
         out.append("\n ")
         out.append(
-            f"-3{SEPERATOR}z{SEPERATOR}0{SEPERATOR}z{SEPERATOR}+3  ", style="#64748b"
+            f"-3{SEPERATOR}Z{SEPERATOR}0{SEPERATOR}Z{SEPERATOR}+3  ", style="#64748b"
         )
-        out.append(f"z={z:+.2f}", style="bold #38bdf8")
+        out.append(f"Z={z:+.2f}", style="bold #38bdf8")
         if actual_pct is not None and norm_cdf is not None:
             out.append(
-                f"\n Real {actual_pct:.1f}% vs Gauss {norm_cdf:.1f}%",
+                f"\n Actual {actual_pct:.1f}% vs Gaussian CDF {norm_cdf:.1f}%",
                 style="#94a3b8",
             )
     else:
-        out.append("Search Name / Admn / Enrol for Z-ruler.", style="#64748b")
+        out.append(
+            "Search Name / Admission Number / Enrollment Number for Z-ruler.",
+            style="#64748b",
+        )
     return out
 
 
 def draw_year_sparkline(
     grad_stats: dict, grad_order: list[str], year_cgpa_r: float | None, width: int
 ) -> Text:
-    out = Text()
+    out = Text(no_wrap=True, overflow="ignore")
     if not grad_order:
         out.append("No Passed Out Year column found in CSV.", style="#64748b")
         return out
@@ -266,19 +270,19 @@ def draw_year_sparkline(
     peak_y = max(grad_order, key=lambda lbl: grad_stats[lbl]["n"])
     low_y = min(grad_order, key=lambda lbl: grad_stats[lbl]["n"])
     best_y = max(grad_order, key=lambda lbl: grad_stats[lbl]["mean"])
-    r_txt = "n/a" if year_cgpa_r is None else f"{year_cgpa_r:+.3f}"
+    r_txt = "N/A" if year_cgpa_r is None else f"{year_cgpa_r:+.3f}"
 
-    out.append("Avg CGPA Trend: ", style="#94a3b8")
-    out.append(" ".join(spark)[: max(10, width - 18)], style="bold #38bdf8")
+    out.append("Average CGPA Trend: ", style="#94a3b8")
+    out.append(" ".join(spark), style="bold #38bdf8")
     out.append(f"\n{grad_order[0]} .. {grad_order[-1]}  {SEPERATOR}  ", style="#94a3b8")
     out.append(f"Pearson r = {r_txt}", style="bold #facc15")
     out.append(
-        f"\nPeak: {peak_y} ({grad_stats[peak_y]['n']})  {SEPERATOR}  "
-        f"Low: {low_y} ({grad_stats[low_y]['n']})",
+        f"\nPeak: {peak_y} (N={grad_stats[peak_y]['n']})  {SEPERATOR}  "
+        f"Low: {low_y} (N={grad_stats[low_y]['n']})",
         style="#cbd5e1",
     )
     out.append(
-        f"\nBest Avg: {best_y} ({grad_stats[best_y]['mean']:.2f})  {SEPERATOR}  "
+        f"\nBest Average: {best_y} ({grad_stats[best_y]['mean']:.2f})  {SEPERATOR}  "
         f"Range: {lo:.2f}..{hi:.2f}",
         style="#4ade80",
     )
@@ -290,14 +294,15 @@ def hlink(label: str, topic: str) -> str:
 
 
 def format_clickable_kv(pairs: list[tuple[str, str | None, str, str]]) -> str:
+    key_w = max((len(label) for label, *_ in pairs), default=14)
     lines = []
     for label, topic, val, color in pairs:
-        padded = f"{label:<14}"
+        padded = f"{label:<{key_w}}"
         if topic:
             key_part = f"[@click=app.show_help('{topic}')][#94a3b8]{padded}[/][/]"
         else:
             key_part = f"[#94a3b8]{padded}[/]"
-        lines.append(f"{key_part} [{color}]{escape(val)}[/]")
+        lines.append(f"{key_part}  [{color}]{escape(val)}[/]")
     return "\n".join(lines)
 
 
@@ -312,29 +317,61 @@ def format_help_card(topic_key: str) -> str:
     )
 
 
-def format_prog_math(t: dict) -> str:
+def format_prog_math(prog: str, t: dict) -> str:
     top_div = t["div_counts"].most_common(2)
-    div_str = ", ".join(f"{k[:10]}:{v}" for k, v in top_div) or "n/a"
+    div_str = ", ".join(f"{k}: {v}" for k, v in top_div) or "N/A"
     top1 = t["top3"][0] if t["top3"] else None
-    top_str = f"{top1['name'][:18]} ({top1['cgpa']:.2f})" if top1 else "n/a"
+    top_str = f"{top1['name']} ({top1['cgpa']:.2f})" if top1 else "N/A"
     return "\n".join(
         [
-            f"{hlink('Means  ', 'alt_means')} [#e2e8f0]Arith {t['mean']:.2f} {SEPERATOR} Geo {t['geom_mean']:.2f} {SEPERATOR} Harm {t['harm_mean']:.2f} {SEPERATOR} RMS {t['rms']:.2f}[/]",
-            f"{hlink('Robust ', 'alt_means')} [#cbd5e1]Trim10 {t['trim_mean']:.2f} {SEPERATOR} Trimean {t['trimean']:.2f} {SEPERATOR} Midh {t['midhinge']:.2f}[/]",
-            f"{hlink('Spread ', 'std')} [#facc15]Std {t['std']:.2f} {SEPERATOR} Var {t['var']:.3f} {SEPERATOR} CV {t['cv']:.1f}% {SEPERATOR} IQR {t['iqr']:.2f}[/]",
-            f"{hlink('Tails  ', 'mod_z')} [#38bdf8]MAD {t['mad']:.2f} {SEPERATOR} P10 {t['p10']:.2f} {SEPERATOR} P90 {t['p90']:.2f} {SEPERATOR} P99 {t['p99']:.2f}[/]",
-            f"{hlink('Shape  ', 'skew')} [#a78bfa]Skew {t['skew']:+.2f} {SEPERATOR} Kurt {t['kurt']:+.2f} {SEPERATOR} Gini {t['gini']:.3f} {SEPERATOR} H {t['entropy']:.2f}b[/]",
-            f"{hlink('Counts ', 'mode')} [#4ade80]Mode {t['mode_val']:.2f}({t['mode_cnt']}x) {SEPERATOR} Ties {t['ties_pct']:.0f}% {SEPERATOR} Out {t['outliers']} {SEPERATOR} >=9:{t['ge9']:.0f}%[/]",
-            f"[#64748b]Divs   [/] [#cbd5e1]{escape(div_str)} (Dist {t['dist_pct']:.0f}%)[/]",
-            f"[#64748b]Topper [/] [bold #38bdf8]{escape(top_str)}[/]",
+            f"[#64748b]Programme [/] [bold #f8fafc]{escape(prog)}[/] [#94a3b8]({hlink('N', 'sample_size')}={t['n']})[/]",
+            f"{hlink('Means     ', 'alt_means')} [#e2e8f0]Mean {t['mean']:.2f} {SEPERATOR} GM {t['geom_mean']:.2f} {SEPERATOR} HM {t['harm_mean']:.2f} {SEPERATOR} RMS {t['rms']:.2f}[/]",
+            f"{hlink('Robust    ', 'quartiles')} [#cbd5e1]Trimmed 10% {t['trim_mean']:.2f} {SEPERATOR} Trimean {t['trimean']:.2f} {SEPERATOR} Midhinge {t['midhinge']:.2f}[/]",
+            f"{hlink('Spread    ', 'std')} [#facc15]Std {t['std']:.2f} {SEPERATOR} Var {t['var']:.3f} {SEPERATOR} CV {t['cv']:.1f}% {SEPERATOR} IQR {t['iqr']:.2f}[/]",
+            f"{hlink('Tails     ', 'percentile')} [#38bdf8]MAD {t['mad']:.2f} {SEPERATOR} P10 {t['p10']:.2f} {SEPERATOR} P90 {t['p90']:.2f} {SEPERATOR} P99 {t['p99']:.2f}[/]",
+            f"{hlink('Shape     ', 'skew')} [#a78bfa]Skew {t['skew']:+.2f} {SEPERATOR} Kurt {t['kurt']:+.2f} {SEPERATOR} Gini {t['gini']:.3f} {SEPERATOR} H {t['entropy']:.2f}b[/]",
+            f"{hlink('Counts    ', 'mode')} [#4ade80]Mode {t['mode_val']:.2f} ({t['mode_cnt']}x) {SEPERATOR} Ties {t['ties_pct']:.0f}% {SEPERATOR} Outliers {t['outliers']} {SEPERATOR} >=9%: {t['ge9']:.0f}%[/]",
+            f"[#64748b]Divisions [/] [#cbd5e1]{escape(div_str)} (Distinction {t['dist_pct']:.0f}%)[/]",
+            f"[#64748b]Topper    [/] [bold #38bdf8]{escape(top_str)}[/]",
         ]
     )
 
 
-class ChartBox(Static):
+class ScrollPanel(ScrollableContainer):
+    """Horizontally and vertically scrollable panel preserving full untruncated lines."""
+
+    def __init__(self, content: str = "", *, wrap: bool = False, **kwargs):
+        super().__init__(**kwargs)
+        self._wrap = wrap
+        self._initial = content
+        body_cls = "scroll-content-wrap" if wrap else "scroll-content"
+        self._body = Static("", classes=body_cls)
+
+    def compose(self) -> ComposeResult:
+        yield self._body
+
+    def on_mount(self) -> None:
+        if self._initial:
+            self.update(self._initial)
+
+    def update(self, content: str | Text) -> None:
+        renderable = Text.from_markup(content) if isinstance(content, str) else content
+        if not self._wrap:
+            renderable.no_wrap = True
+            renderable.overflow = "ignore"
+        self._body.update(renderable)
+
+
+class ChartBox(ScrollableContainer):
+    """Horizontally scrollable chart container that never truncates full labels."""
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self._renderer = None
+        self._body = Static("", classes="scroll-content")
+
+    def compose(self) -> ComposeResult:
+        yield self._body
 
     def set_renderer(self, fn) -> None:
         self._renderer = fn
@@ -347,7 +384,11 @@ class ChartBox(Static):
         if self._renderer is None:
             return
         w = max(20, self.content_size.width or 44)
-        self.update(self._renderer(w))
+        renderable = self._renderer(w)
+        if isinstance(renderable, Text):
+            renderable.no_wrap = True
+            renderable.overflow = "ignore"
+        self._body.update(renderable)
 
 
 class HelpModal(ModalScreen):
@@ -364,15 +405,22 @@ class HelpModal(ModalScreen):
             background: rgba(10, 12, 16, 0.78);
         }
         #help-dialog {
-            width: 72;
+            width: 84;
             height: auto;
-            max-height: 22;
+            max-height: 85%;
             background: #181c24;
             border: heavy #38bdf8;
             padding: 1 2;
         }
+        #help-scroll {
+            height: auto;
+            max-height: 1fr;
+            overflow-y: auto;
+            overflow-x: auto;
+        }
         #help-footer {
             margin-top: 1;
+            height: 1;
             color: #64748b;
             text-align: right;
         }
@@ -385,8 +433,11 @@ class HelpModal(ModalScreen):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="help-dialog"):
-            yield Static(format_help_card(self.topic_key))
-            yield Static("Press Esc or Enter to close", id="help-footer")
+            with ScrollableContainer(id="help-scroll"):
+                yield Static(format_help_card(self.topic_key))
+            yield Static(
+                "Press Esc or Enter to close", id="help-footer"
+            )
 
 
 class MatchModal(ModalScreen):
@@ -402,8 +453,9 @@ class MatchModal(ModalScreen):
             background: rgba(10, 12, 16, 0.78);
         }
         #match-dialog {
-            width: 96;
-            height: 20;
+            width: 90%;
+            max-width: 120;
+            height: 22;
             background: #181c24;
             border: heavy #38bdf8;
             padding: 1 2;
@@ -416,6 +468,8 @@ class MatchModal(ModalScreen):
             height: 1fr;
             background: #111318;
             border: solid #2a3140;
+            overflow-x: auto;
+            overflow-y: auto;
         }
         """
     )
@@ -442,14 +496,21 @@ class MatchModal(ModalScreen):
 
     def on_mount(self) -> None:
         table = self.query_one("#match-table", DataTable)
-        for col in ("Enrol No.", "Admn No.", "Name", "Programme", "Grad", "CGPA"):
+        for col in (
+            "Enrollment Number",
+            "Admission Number",
+            "Name",
+            "Programme",
+            "Graduation Period",
+            "CGPA",
+        ):
             table.add_column(col)
         for s in self.matches:
             table.add_row(
                 s["enr"] or "-",
                 s["adm"],
-                s["name"][:24],
-                s["prog"][:24],
+                s["name"],
+                s["prog"],
                 s["grad_label"] or "-",
                 f"{s['cgpa']:.2f}",
             )
@@ -475,7 +536,8 @@ class Explorer(App):
         Binding("q", "quit_if_not_input", "Quit", show=False),
         Binding("/", "focus_search", "Search"),
         Binding("f", "focus_filter", "Filter"),
-        Binding("1", "tab_1", "Over"),
+        Binding("?", "show_notations_help", "Notations"),
+        Binding("1", "tab_1", "Overview"),
         Binding("2", "tab_2", "Programmes"),
         Binding("3", "tab_3", "Trends"),
         Binding("4", "tab_4", "Toppers"),
@@ -522,7 +584,7 @@ class Explorer(App):
                 id="brand",
             )
             yield Input(
-                placeholder="Name / Admission No. / Enrollment No.",
+                placeholder="Name / Admission Number / Enrollment Number",
                 id="adm-input",
                 classes="flat-input",
             )
@@ -531,13 +593,15 @@ class Explorer(App):
 
         with TabbedContent(id="tabs"):
             with TabPane("1 Overview", id="tab-1"):
-                yield Static("", id="student-bar", classes="status-bar")
+                yield ScrollPanel("", id="student-bar", classes="status-bar-scroll")
                 with Horizontal(classes="kpi-row"):
-                    yield Static("", id="kpi-cgpa", classes="kpi")
-                    yield Static("", id="kpi-rank", classes="kpi kpi-green")
-                    yield Static("", id="kpi-z", classes="kpi kpi-amber")
-                    yield Static("", id="kpi-overall", classes="kpi kpi-purple")
-                    yield Static("", id="kpi-cross", classes="kpi kpi-rose kpi-last")
+                    yield ScrollPanel("", id="kpi-cgpa", classes="kpi")
+                    yield ScrollPanel("", id="kpi-rank", classes="kpi kpi-green")
+                    yield ScrollPanel("", id="kpi-z", classes="kpi kpi-amber")
+                    yield ScrollPanel("", id="kpi-overall", classes="kpi kpi-purple")
+                    yield ScrollPanel(
+                        "", id="kpi-cross", classes="kpi kpi-rose kpi-last"
+                    )
                 with Horizontal(id="dash-body"):
                     with Vertical(id="left-col"):
                         yield ChartBox(id="bands-panel", classes="panel")
@@ -546,12 +610,12 @@ class Explorer(App):
                         yield ChartBox(id="compare-panel", classes="panel")
                         yield ChartBox(id="split-panel", classes="panel")
                     with Vertical(id="right-col"):
-                        yield Static("", id="user-math-panel", classes="panel")
-                        yield Static("", id="prog-mini-panel", classes="panel")
+                        yield ScrollPanel("", id="user-math-panel", classes="panel")
+                        yield ScrollPanel("", id="prog-mini-panel", classes="panel")
 
             with TabPane("2 Programmes", id="tab-2"):
                 with Horizontal(classes="bar-row"):
-                    yield Static("", id="prog-bar", classes="bar-text")
+                    yield ScrollPanel("", id="prog-bar", classes="bar-text")
                     yield Input(
                         placeholder="Filter programmes (f)",
                         id="prog-filter",
@@ -562,10 +626,10 @@ class Explorer(App):
                     with Vertical(id="prog-right"):
                         yield ChartBox(id="prog-bands-panel", classes="panel")
                         yield ChartBox(id="prog-box-panel", classes="panel")
-                        yield Static("", id="prog-math-panel", classes="panel")
+                        yield ScrollPanel("", id="prog-math-panel", classes="panel")
 
-            with TabPane("3 Trends & Quals", id="tab-3"):
-                yield Static("", id="trends-bar", classes="status-bar")
+            with TabPane("3 Trends & Qualifications", id="tab-3"):
+                yield ScrollPanel("", id="trends-bar", classes="status-bar-scroll")
                 with Horizontal(id="trends-split"):
                     with Vertical(id="trends-left"):
                         yield ChartBox(id="year-bars-panel", classes="panel")
@@ -576,23 +640,23 @@ class Explorer(App):
 
             with TabPane("4 Toppers", id="tab-4"):
                 with Horizontal(classes="bar-row"):
-                    yield Static("", id="top-bar", classes="bar-text")
+                    yield ScrollPanel("", id="top-bar", classes="bar-text")
                     yield Input(
-                        placeholder="Filter name/ID/prog/date (f)",
+                        placeholder="Filter name / ID / programme / date (f)",
                         id="top-filter",
                         classes="flat-input",
                     )
                 with Horizontal(id="top-split"):
                     yield DataTable(id="top-table", cursor_type="row")
                     with Vertical(id="top-right"):
-                        yield Static("", id="top-card", classes="panel")
+                        yield ScrollPanel("", id="top-card", classes="panel")
                         yield ChartBox(id="top-cmp", classes="panel")
 
             with TabPane("5 Compare", id="tab-5"):
                 with Horizontal(classes="bar-row"):
-                    yield Static("", id="cmp-bar", classes="bar-text")
+                    yield ScrollPanel("", id="cmp-bar", classes="bar-text")
                     yield Input(
-                        placeholder="Add student by Name/Admn/Enrol",
+                        placeholder="Add student by Name / Admission / Enrollment",
                         id="cmp-input",
                         classes="flat-input",
                     )
@@ -601,35 +665,37 @@ class Explorer(App):
                     with Vertical(id="cmp-right"):
                         yield ChartBox(id="cmp-cgpa-chart", classes="panel")
                         yield ChartBox(id="cmp-z-chart", classes="panel")
-                        yield Static("", id="cmp-summary", classes="panel")
+                        yield ScrollPanel("", id="cmp-summary", classes="panel")
 
             with TabPane("6 Quality", id="tab-6"):
                 with Horizontal(classes="kpi-row"):
-                    yield Static("", id="dq-kpi-raw", classes="kpi")
-                    yield Static("", id="dq-kpi-valid", classes="kpi kpi-green")
-                    yield Static("", id="dq-kpi-dups", classes="kpi kpi-amber")
-                    yield Static("", id="dq-kpi-bad", classes="kpi kpi-rose kpi-last")
+                    yield ScrollPanel("", id="dq-kpi-raw", classes="kpi")
+                    yield ScrollPanel("", id="dq-kpi-valid", classes="kpi kpi-green")
+                    yield ScrollPanel("", id="dq-kpi-dups", classes="kpi kpi-amber")
+                    yield ScrollPanel(
+                        "", id="dq-kpi-bad", classes="kpi kpi-rose kpi-last"
+                    )
                 with Horizontal(id="dq-split"):
                     with Vertical(id="dq-left"):
-                        yield Static("", id="dq-checks", classes="panel")
+                        yield ScrollPanel("", id="dq-checks", classes="panel")
                     with Vertical(id="dq-right"):
                         yield ChartBox(id="dq-complete", classes="panel")
-                        yield Static("", id="dq-issues", classes="panel")
+                        yield ScrollPanel("", id="dq-issues", classes="panel")
 
             with TabPane("7 Guide", id="tab-7"):
                 yield Static(
-                    "[#94a3b8]Select any term on the left to see a plain-language explanation here.[/]",
+                    "[#94a3b8]Select any term or mathematical notation on the left to see a plain-language explanation.[/]",
                     classes="status-bar",
                 )
                 with Horizontal(id="guide-split"):
                     with Vertical(id="guide-left"):
                         yield Input(
-                            placeholder="Filter terms (f)...",
+                            placeholder="Filter terms and notations (f)...",
                             id="guide-filter",
                             classes="flat-input",
                         )
                         yield DataTable(id="guide-table", cursor_type="row")
-                    yield Static("", id="guide-detail", classes="panel")
+                    yield ScrollPanel("", id="guide-detail", classes="panel", wrap=True)
         yield Footer()
 
     def on_mount(self) -> None:
@@ -648,15 +714,15 @@ class Explorer(App):
             "#box-panel": "Spread & Quartiles",
             "#compare-panel": "CGPA Benchmarks",
             "#split-panel": "Classmates & Z-Ruler",
-            "#user-math-panel": "Math & Useless Stats",
-            "#prog-mini-panel": "Programme Math",
+            "#user-math-panel": "Student Statistics",
+            "#prog-mini-panel": "Programme Statistics",
             "#prog-bands-panel": "Programme Bands",
             "#prog-box-panel": "Programme Quartiles",
-            "#prog-math-panel": "Programme Deep Math",
-            "#year-bars-panel": "Graduates by Period (YoY & Mean CGPA)",
+            "#prog-math-panel": "Programme Deep Statistics",
+            "#year-bars-panel": "Graduates by Period (Year-over-Year & Mean CGPA)",
             "#year-spark-panel": "Graduation Trend & Pearson r",
-            "#qual-panel": "Qualification Levels (Share & Avg CGPA)",
-            "#div-panel": "Division Breakdown (Share & Avg CGPA)",
+            "#qual-panel": "Qualification Levels (Share & Average CGPA)",
+            "#div-panel": "Division Breakdown (Share & Average CGPA)",
             "#top-card": "Selected Student Summary",
             "#top-cmp": "Student vs Programme",
             "#cmp-cgpa-chart": "CGPA Comparison (0-10)",
@@ -671,36 +737,46 @@ class Explorer(App):
             self.query_one(sel).border_title = title
 
     def action_show_help(self, topic_key: str) -> None:
-        """Open the 10th-grade-friendly popup modal for a clicked stat term."""
+        """Open the popup modal for a clicked statistical term or mathematical notation."""
         if topic_key in HELP_MAP:
             self.push_screen(HelpModal(topic_key))
+
+    def action_show_notations_help(self) -> None:
+        """Open the Mathematical Notations & Symbols Reference modal."""
+        if isinstance(self.focused, Input):
+            return
+        self.push_screen(HelpModal("math_notations"))
 
     def _show_dataset_overview(self, error: str | None = None) -> None:
         self.current_student = None
         t = self.data["all"]
         if error:
-            self.query_one("#student-bar", Static).update(f"[bold #f87171]{error}[/]")
+            self.query_one("#student-bar", ScrollPanel).update(
+                f"[bold #f87171]{error}[/]"
+            )
         else:
-            self.query_one("#student-bar", Static).update(
-                "[#94a3b8]Search by Name, Admission No., or Enrollment No. above."
+            self.query_one("#student-bar", ScrollPanel).update(
+                "[#94a3b8]Search by Name, Admission Number, or Enrollment Number above."
             )
 
-        self.query_one("#kpi-cgpa", Static).update(
-            f"{hlink('MEAN', 'mean')} / {hlink('MED', 'median')}\n"
-            f"[bold #38bdf8]{t['mean']:.2f}[/]  [#94a3b8]Med {t['median']:.2f}[/]"
+        self.query_one("#kpi-cgpa", ScrollPanel).update(
+            f"{hlink('MEAN', 'mean')} / {hlink('MEDIAN', 'median')}\n"
+            f"[bold #38bdf8]{t['mean']:.2f}[/]  [#94a3b8]Median {t['median']:.2f}[/]"
         )
-        self.query_one("#kpi-rank", Static).update(
-            f"[#94a3b8]STUDENTS[/]\n[bold #4ade80]{t['n']}[/]  [#94a3b8]{len(self.stats)} progs[/]"
+        self.query_one("#kpi-rank", ScrollPanel).update(
+            f"{hlink('STUDENTS (N)', 'sample_size')}\n"
+            f"[bold #4ade80]{t['n']}[/]  [#94a3b8]{len(self.stats)} programmes[/]"
         )
-        self.query_one("#kpi-z", Static).update(
-            f"{hlink('STD / CV', 'std')}\n[bold #facc15]{t['std']:.2f}[/]  [#94a3b8]CV {t['cv']:.1f}%[/]"
+        self.query_one("#kpi-z", ScrollPanel).update(
+            f"{hlink('Std / CV', 'std')}\n"
+            f"[bold #facc15]{t['std']:.2f}[/]  [#94a3b8]CV {t['cv']:.1f}%[/]"
         )
-        self.query_one("#kpi-overall", Static).update(
-            f"{hlink('SKEW', 'skew')} / {hlink('KURT', 'kurt')}\n"
-            f"[bold #a78bfa]{t['skew']:+.2f}[/]  [#94a3b8]K {t['kurt']:+.2f}[/]"
+        self.query_one("#kpi-overall", ScrollPanel).update(
+            f"{hlink('Skew', 'skew')} / {hlink('Kurt', 'kurt')}\n"
+            f"[bold #a78bfa]{t['skew']:+.2f}[/]  [#94a3b8]Kurt {t['kurt']:+.2f}[/]"
         )
-        self.query_one("#kpi-cross", Static).update(
-            f"{hlink('GINI', 'gini')} / {hlink('HHI', 'hhi')}\n"
+        self.query_one("#kpi-cross", ScrollPanel).update(
+            f"{hlink('Gini', 'gini')} / {hlink('HHI', 'hhi')}\n"
             f"[bold #fb7185]{t['gini']:.3f}[/]  [#94a3b8]HHI {self.data['hhi']:.0f}[/]"
         )
 
@@ -739,18 +815,20 @@ class Explorer(App):
             lambda w: draw_split_and_zruler(segs, w)
         )
 
-        self.query_one("#user-math-panel", Static).border_title = "Dataset Math"
-        self.query_one("#user-math-panel", Static).update(
+        self.query_one(
+            "#user-math-panel", ScrollPanel
+        ).border_title = "Dataset Statistics"
+        self.query_one("#user-math-panel", ScrollPanel).update(
             format_clickable_kv(
                 [
                     (
-                        "Geo / Harm",
+                        "GM / HM",
                         "alt_means",
                         f"{t['geom_mean']:.2f} / {t['harm_mean']:.2f}",
                         "#e2e8f0",
                     ),
                     (
-                        "RMS / Trim10",
+                        "RMS / Trimmed 10%",
                         "alt_means",
                         f"{t['rms']:.2f} / {t['trim_mean']:.2f}",
                         "#e2e8f0",
@@ -758,12 +836,12 @@ class Explorer(App):
                     (
                         "Trimean",
                         "quartiles",
-                        f"{t['trimean']:.2f} (Midh {t['midhinge']:.2f})",
+                        f"{t['trimean']:.2f} (Midhinge {t['midhinge']:.2f})",
                         "#cbd5e1",
                     ),
                     (
                         "Var / IQR",
-                        "quartiles",
+                        "std",
                         f"{t['var']:.3f} / {t['iqr']:.2f}",
                         "#facc15",
                     ),
@@ -788,11 +866,11 @@ class Explorer(App):
                     (
                         "Mode / H",
                         "entropy",
-                        f"{t['mode_val']:.2f}({t['mode_cnt']}x) {SEPERATOR} {t['entropy']:.2f}b",
+                        f"{t['mode_val']:.2f} ({t['mode_cnt']}x) {SEPERATOR} {t['entropy']:.2f}b",
                         "#4ade80",
                     ),
                     (
-                        "Uniq / Ties",
+                        "Unique / Ties",
                         None,
                         f"{t['unique']} / {t['ties_pct']:.1f}%",
                         "#cbd5e1",
@@ -800,48 +878,50 @@ class Explorer(App):
                     (
                         "Outliers",
                         "outliers",
-                        f"{t['outliers']} (Tukey 1.5x)",
+                        f"{t['outliers']} (Tukey 1.5x IQR)",
                         "#fb7185",
                     ),
                     (
-                        ">=9 / >=8",
-                        "cgpa",
+                        ">=9% / >=8%",
+                        "thresholds",
                         f"{t['ge9']:.1f}% / {t['ge8']:.1f}%",
                         "#4ade80",
                     ),
                 ]
             )
         )
-        self.query_one("#prog-mini-panel", Static).border_title = "Dataset Extremes"
+        self.query_one(
+            "#prog-mini-panel", ScrollPanel
+        ).border_title = "Dataset Extremes"
         best_p = max(self.stats, key=lambda p: self.stats[p]["mean"])
         worst_p = min(self.stats, key=lambda p: self.stats[p]["mean"])
         big_p = max(self.stats, key=lambda p: self.stats[p]["n"])
         small_p = min(self.stats, key=lambda p: self.stats[p]["n"])
-        self.query_one("#prog-mini-panel", Static).update(
+        self.query_one("#prog-mini-panel", ScrollPanel).update(
             format_clickable_kv(
                 [
                     (
-                        "Highest Avg",
+                        "Highest Average",
                         "mean",
-                        f"{self.stats[best_p]['mean']:.2f} ({best_p[:15]})",
+                        f"{self.stats[best_p]['mean']:.2f} ({best_p})",
                         "#4ade80",
                     ),
                     (
-                        "Lowest Avg",
+                        "Lowest Average",
                         "mean",
-                        f"{self.stats[worst_p]['mean']:.2f} ({worst_p[:15]})",
+                        f"{self.stats[worst_p]['mean']:.2f} ({worst_p})",
                         "#f87171",
                     ),
                     (
-                        "Largest Prog",
-                        None,
-                        f"{self.stats[big_p]['n']} ({big_p[:15]})",
+                        "Largest Programme",
+                        "sample_size",
+                        f"N={self.stats[big_p]['n']} ({big_p})",
                         "#38bdf8",
                     ),
                     (
-                        "Smallest Prog",
-                        None,
-                        f"{self.stats[small_p]['n']} ({small_p[:15]})",
+                        "Smallest Programme",
+                        "sample_size",
+                        f"N={self.stats[small_p]['n']} ({small_p})",
                         "#facc15",
                     ),
                 ]
@@ -869,31 +949,30 @@ class Explorer(App):
         enr_s = f" {SEPERATOR} {escape(s['enr'])}" if s["enr"] else ""
         out_s = f" [bold #fb7185][{s['tukey']}][/]" if s["tukey"] != "Normal" else ""
 
-        self.query_one("#student-bar", Static).update(
+        self.query_one("#student-bar", ScrollPanel).update(
             f"[bold #f8fafc]{escape(s['name'])}[/] [#94a3b8]{escape(s['adm'])}{enr_s} {SEPERATOR} "
-            f"{escape(s['prog'])}{qual_s}{yr_s}{div_s}[/]  [bold {v_color}]{verdict}[/]{out_s}  "
-            f"[#64748b]([a] add to Compare)[/]"
+            f"{escape(s['prog'])}{qual_s}{yr_s}{div_s}[/]  [bold {v_color}]{verdict}[/]{out_s}"
         )
 
-        self.query_one("#kpi-cgpa", Static).update(
+        self.query_one("#kpi-cgpa", ScrollPanel).update(
             f"{hlink('CGPA', 'cgpa')} [#94a3b8]({s['cgpa'] * 10:.1f}%)[/]\n"
-            f"[bold #38bdf8]{s['cgpa']:.2f}[/]  [#94a3b8]{s['dev_mean']:+.2f} vs avg[/]"
+            f"[bold #38bdf8]{s['cgpa']:.2f}[/]  [#94a3b8]{s['dev_mean']:+.2f} vs mean[/]"
         )
-        self.query_one("#kpi-rank", Static).update(
-            f"{hlink('PROG RANK', 'rank')} / {hlink('PCT', 'percentile')}\n"
-            f"[bold #4ade80]#{s['rank']}/{t['n']}[/]  [#94a3b8]D#{s['dense_rank']} {SEPERATOR} {s['pct']:.1f}p[/]"
+        self.query_one("#kpi-rank", ScrollPanel).update(
+            f"{hlink('PROGRAMME RANK', 'rank')} / {hlink('PERCENTILE', 'percentile')}\n"
+            f"[bold #4ade80]#{s['rank']}/{t['n']}[/]  [#94a3b8]Dense #{s['dense_rank']} {SEPERATOR} P{s['pct']:.1f}[/]"
         )
-        self.query_one("#kpi-z", Static).update(
-            f"{hlink('Z', 'z_score')} / {hlink('T / STANINE', 't_stanine')}\n"
+        self.query_one("#kpi-z", ScrollPanel).update(
+            f"{hlink('Z', 'z_score')} / {hlink('T / Stanine', 't_stanine')}\n"
             f"[bold #facc15]{s['z']:+.2f}[/]  [#94a3b8]T {s['t_score']:.1f} {SEPERATOR} S{s['stanine']}[/]"
         )
-        self.query_one("#kpi-overall", Static).update(
-            f"{hlink('OVERALL', 'z_score')} [#94a3b8](Z / RAW)[/]\n"
+        self.query_one("#kpi-overall", ScrollPanel).update(
+            f"{hlink('OVERALL', 'z_score')} [#94a3b8](Z / Raw)[/]\n"
             f"[bold #a78bfa]#{s['overall']}[/]  [#94a3b8]Raw #{s['raw_overall']}/{s['total']}[/]"
         )
-        self.query_one("#kpi-cross", Static).update(
-            f"[#94a3b8]CROSS-PROG[/]\n"
-            f"[bold #fb7185]{s['beats_progs']}/{s['num_progs']} avgs[/]  [#94a3b8]#1 in {s['top_in_progs']}[/]"
+        self.query_one("#kpi-cross", ScrollPanel).update(
+            f"[#94a3b8]CROSS-PROGRAMME[/]\n"
+            f"[bold #fb7185]{s['beats_progs']}/{s['num_progs']} averages[/]  [#94a3b8]#1 in {s['top_in_progs']}[/]"
         )
 
         counts = band_counts(t["v"])
@@ -947,25 +1026,27 @@ class Explorer(App):
             if s["prev"] is None
             else f"-{s['cgpa'] - s['prev']:.2f} ({s['prev']:.2f})"
         )
-        yr_rk = f"#{s['year_rank']}/{s['year_n']}" if s["year_rank"] else "n/a"
-        self.query_one("#user-math-panel", Static).border_title = "User Math"
-        self.query_one("#user-math-panel", Static).update(
+        yr_rk = f"#{s['year_rank']}/{s['year_n']}" if s["year_rank"] else "N/A"
+        self.query_one(
+            "#user-math-panel", ScrollPanel
+        ).border_title = "Student Statistics"
+        self.query_one("#user-math-panel", ScrollPanel).update(
             format_clickable_kv(
                 [
                     (
-                        "Grad / Qual",
+                        "Graduation / Qualification",
                         "rank",
                         f"{yr_rk} {SEPERATOR} #{s['qual_rank']}/{s['qual_n']}",
                         "#38bdf8",
                     ),
                     (
-                        "Div / Rev Rk",
+                        "Division / Reverse Rank",
                         "rank",
-                        f"#{s['div_rank']}/{s['div_n']} {SEPERATOR} Bot #{s['rev_rank']}",
+                        f"#{s['div_rank']}/{s['div_n']} {SEPERATOR} Bottom #{s['rev_rank']}",
                         "#cbd5e1",
                     ),
                     (
-                        "Q / Decile",
+                        "Quartile / Decile",
                         "quartiles",
                         f"Q{s['quartile']} {SEPERATOR} Decile {s['decile']}/10",
                         "#4ade80",
@@ -973,23 +1054,23 @@ class Explorer(App):
                     (
                         "Mod Z / IQ-eq",
                         "mod_z",
-                        f"{s['mod_z']:+.2f} {SEPERATOR} IQ {s['iq_eq']:.0f}",
+                        f"{s['mod_z']:+.2f} {SEPERATOR} IQ-eq {s['iq_eq']:.0f}",
                         "#facc15",
                     ),
                     (
-                        "Gauss vs Real",
+                        "Gaussian CDF vs Actual",
                         "gauss",
                         f"{s['norm_cdf']:.1f}% vs {s['pct']:.1f}%",
                         "#38bdf8",
                     ),
                     (
-                        "Range Pos",
+                        "Range Position",
                         "cgpa",
                         f"{s['minmax']:.1f}% of [Low..Top]",
                         "#cbd5e1",
                     ),
                     (
-                        "vs Mean/Med",
+                        "vs Mean / Median",
                         "median",
                         f"{s['dev_mean']:+.2f} / {s['dev_med']:+.2f} ({s['ratio_mean']:.3f}x)",
                         "#e2e8f0",
@@ -997,7 +1078,7 @@ class Explorer(App):
                     ("Next Up", None, nxt, "#4ade80"),
                     ("Next Down", None, prv, "#f87171"),
                     (
-                        "Gap Top/P90",
+                        "Gap to Top / P90",
                         "percentile",
                         f"{s['gap_top']:.2f} / {s['gap_p90']:+.2f}",
                         "#a78bfa",
@@ -1012,14 +1093,17 @@ class Explorer(App):
             )
         )
 
-        self.query_one("#prog-mini-panel", Static).border_title = "Programme Math"
-        self.query_one("#prog-mini-panel", Static).update(
+        self.query_one(
+            "#prog-mini-panel", ScrollPanel
+        ).border_title = "Programme Statistics"
+        self.query_one("#prog-mini-panel", ScrollPanel).update(
             format_clickable_kv(
                 [
+                    ("Programme", None, s["prog"], "bold #f8fafc"),
                     (
                         "Means",
                         "alt_means",
-                        f"G {t['geom_mean']:.2f} {SEPERATOR} H {t['harm_mean']:.2f} {SEPERATOR} RMS {t['rms']:.2f}",
+                        f"GM {t['geom_mean']:.2f} {SEPERATOR} HM {t['harm_mean']:.2f} {SEPERATOR} RMS {t['rms']:.2f}",
                         "#e2e8f0",
                     ),
                     (
@@ -1031,13 +1115,13 @@ class Explorer(App):
                     (
                         "Shape",
                         "skew",
-                        f"Sk {t['skew']:+.2f} {SEPERATOR} Ku {t['kurt']:+.2f} {SEPERATOR} Gi {t['gini']:.3f}",
+                        f"Skew {t['skew']:+.2f} {SEPERATOR} Kurt {t['kurt']:+.2f} {SEPERATOR} Gini {t['gini']:.3f}",
                         "#a78bfa",
                     ),
                     (
                         "Mode / H",
                         "entropy",
-                        f"{t['mode_val']:.2f}({t['mode_cnt']}x) {SEPERATOR} H {t['entropy']:.2f}b",
+                        f"{t['mode_val']:.2f} ({t['mode_cnt']}x) {SEPERATOR} H {t['entropy']:.2f}b",
                         "#4ade80",
                     ),
                 ]
@@ -1060,8 +1144,8 @@ class Explorer(App):
         self.prog_names = self._filtered_sorted_programmes()
         _, col_label, _ = PROG_SORT_COLS[self.prog_sort_idx]
         arrow = SORT_DESC if self.prog_sort_desc else SORT_ASC
-        self.query_one("#prog-bar", Static).update(
-            f"[bold #38bdf8]{len(self.prog_names)}/{len(self.stats)}[/] progs  {SEPERATOR}  "
+        self.query_one("#prog-bar", ScrollPanel).update(
+            f"[bold #38bdf8]{len(self.prog_names)}/{len(self.stats)}[/] programmes  {SEPERATOR}  "
             f"Sort: [bold #38bdf8]{col_label} {arrow}[/] (click header / [bold]s[/]/[bold]r[/])  "
             f"{SEPERATOR}  {hlink('HHI', 'hhi')} {self.data['hhi']:.0f}"
         )
@@ -1104,12 +1188,14 @@ class Explorer(App):
             for (_, _, label), c in zip(BANDS, counts)
         ]
         bands_box = self.query_one("#prog-bands-panel", ChartBox)
-        bands_box.border_title = f"{prog[:38]} ({t['n']})"
+        bands_box.border_title = f"{prog} (N={t['n']})"
         bands_box.set_renderer(lambda w: draw_hbar_chart(rows, w, max_c))
         self.query_one("#prog-box-panel", ChartBox).set_renderer(
             lambda w: draw_boxplot(t, w)
         )
-        self.query_one("#prog-math-panel", Static).update(format_prog_math(t))
+        self.query_one("#prog-math-panel", ScrollPanel).update(
+            format_prog_math(prog, t)
+        )
 
     def _populate_trends(self) -> None:
         grads = self.data["grads"]
@@ -1117,10 +1203,10 @@ class Explorer(App):
         quals = self.data["quals"]
         divs = self.data["divs"]
         r = self.data["year_cgpa_r"]
-        r_str = "n/a" if r is None else f"{r:+.3f}"
+        r_str = "N/A" if r is None else f"{r:+.3f}"
 
-        self.query_one("#trends-bar", Static).update(
-            f"[bold #38bdf8]{len(grad_order)}[/] grad periods  {SEPERATOR}  "
+        self.query_one("#trends-bar", ScrollPanel).update(
+            f"[bold #38bdf8]{len(grad_order)}[/] graduation periods  {SEPERATOR}  "
             f"[bold #4ade80]{len(quals)}[/] qualifications  {SEPERATOR}  "
             f"[bold #facc15]{len(divs)}[/] divisions  {SEPERATOR}  "
             f"{hlink('Pearson r', 'pearson')} = [bold #a78bfa]{r_str}[/]"
@@ -1134,9 +1220,9 @@ class Explorer(App):
             yoy = "" if gt["yoy_pct"] is None else f" {gt['yoy_pct']:+4.0f}%"
             yr_rows.append(
                 (
-                    lbl[:12],
+                    lbl,
                     gt["n"],
-                    f"{gt['n']:>4} avg {gt['mean']:.2f}{yoy}",
+                    f"N={gt['n']:>4} mean {gt['mean']:.2f}{yoy}",
                     "#38bdf8",
                 )
             )
@@ -1151,9 +1237,9 @@ class Explorer(App):
         max_qn = max((v["n"] for _, v in q_sorted), default=1)
         q_rows = [
             (
-                k[:14],
+                k,
                 v["n"],
-                f"{v['n']:>4} ({v['share_pct']:4.1f}%) avg {v['mean']:.2f}",
+                f"N={v['n']:>4} ({v['share_pct']:4.1f}%) mean {v['mean']:.2f}",
                 "#4ade80",
             )
             for k, v in q_sorted
@@ -1166,9 +1252,9 @@ class Explorer(App):
         max_dn = max((v["n"] for _, v in d_sorted), default=1)
         d_rows = [
             (
-                k[:16],
+                k,
                 v["n"],
-                f"{v['n']:>4} ({v['share_pct']:4.1f}%) avg {v['mean']:.2f}",
+                f"N={v['n']:>4} ({v['share_pct']:4.1f}%) mean {v['mean']:.2f}",
                 "#facc15",
             )
             for k, v in d_sorted
@@ -1191,11 +1277,11 @@ class Explorer(App):
             rows = [(str(i), s) for i, s in enumerate(ordered, 1)]
             cols = (
                 ("cat", "#"),
-                ("enr", "Enrol"),
-                ("adm", "Admn"),
+                ("enr", "Enrollment Number"),
+                ("adm", "Admission Number"),
                 ("name", "Name"),
                 ("prog", "Programme"),
-                ("grad", "Grad Date"),
+                ("grad", "Graduation Date"),
                 ("cgpa", "CGPA"),
                 ("z", "Z"),
             )
@@ -1203,7 +1289,7 @@ class Explorer(App):
 
         bucket_map = {
             "prog": ("Programme", self.data["progs"]),
-            "year": ("Grad Period", self.data["grads"]),
+            "year": ("Graduation Period", self.data["grads"]),
             "qual": ("Qualification", self.data["quals"]),
             "div": ("Division", self.data["divs"]),
         }
@@ -1211,8 +1297,8 @@ class Explorer(App):
         rows = [(str(k), bt["top3"][0]) for k, bt in buckets.items() if bt["top3"]]
         cols = (
             ("cat", cat_label),
-            ("enr", "Enrol"),
-            ("adm", "Admn"),
+            ("enr", "Enrollment Number"),
+            ("adm", "Admission Number"),
             ("name", "Topper"),
             ("cgpa", "CGPA"),
             ("z", "Z"),
@@ -1266,8 +1352,8 @@ class Explorer(App):
         self.topper_rows = rows
 
         arrow = SORT_DESC if self.top_sort_desc else SORT_ASC
-        self.query_one("#top-bar", Static).update(
-            f"[bold #38bdf8]{mode_label}[/] ({len(rows)})  {SEPERATOR}  "
+        self.query_one("#top-bar", ScrollPanel).update(
+            f"[bold #38bdf8]{mode_label}[/] (N={len(rows)})  {SEPERATOR}  "
             f"[bold]t[/] switch  {SEPERATOR}  click header/[bold]s[/]/[bold]r[/] sort  "
             f"{SEPERATOR}  [bold]Enter[/] open / [bold]a[/] compare"
         )
@@ -1284,18 +1370,18 @@ class Explorer(App):
                     cat,
                     s["enr"] or "-",
                     s["adm"],
-                    s["name"][:20],
-                    s["prog"][:20],
+                    s["name"],
+                    s["prog"],
                     s["grad_label"] or "-",
                     f"{s['cgpa']:.2f}",
                     f"{s['z']:+.2f}",
                 )
             else:
                 table.add_row(
-                    cat[:22],
+                    cat,
                     s["enr"] or "-",
                     s["adm"],
-                    s["name"][:20],
+                    s["name"],
                     f"{s['cgpa']:.2f}",
                     f"{s['z']:+.2f}",
                 )
@@ -1306,24 +1392,24 @@ class Explorer(App):
 
     def _show_topper_preview(self, s: dict) -> None:
         t = self.stats[s["prog"]]
-        self.query_one("#top-card", Static).update(
+        self.query_one("#top-card", ScrollPanel).update(
             format_clickable_kv(
                 [
-                    ("Name", None, s["name"][:25], "bold #f8fafc"),
+                    ("Name", None, s["name"], "bold #f8fafc"),
                     (
-                        "Admn / Enr",
+                        "Admission / Enrollment",
                         None,
                         f"{s['adm']} {SEPERATOR} {s['enr'] or '-'}",
                         "#94a3b8",
                     ),
-                    ("Programme", None, s["prog"][:25], "#38bdf8"),
+                    ("Programme", None, s["prog"], "#38bdf8"),
                     (
-                        "Qual / Grad",
+                        "Qualification / Graduation",
                         None,
-                        f"{s['qual'][:12]} {SEPERATOR} {s['grad_label'] or '-'}",
+                        f"{s['qual']} {SEPERATOR} {s['grad_label'] or '-'}",
                         "#cbd5e1",
                     ),
-                    ("Division", None, s["div"][:24], "#facc15"),
+                    ("Division", None, s["div"], "#facc15"),
                     (
                         "CGPA",
                         "cgpa",
@@ -1331,9 +1417,9 @@ class Explorer(App):
                         "bold #4ade80",
                     ),
                     (
-                        "Prog Rank",
+                        "Programme Rank",
                         "rank",
-                        f"#{s['rank']}/{t['n']} ({s['pct']:.1f} pct)",
+                        f"#{s['rank']}/{t['n']} (P{s['pct']:.1f})",
                         "#4ade80",
                     ),
                     (
@@ -1353,10 +1439,10 @@ class Explorer(App):
         )
         cmp_rows = [
             ("Student", s["cgpa"], f"{s['cgpa']:.2f}", "#38bdf8"),
-            ("Prog Avg", t["mean"], f"{t['mean']:.2f}", "#a78bfa"),
-            ("Prog Med", t["median"], f"{t['median']:.2f}", "#facc15"),
+            ("Programme Mean", t["mean"], f"{t['mean']:.2f}", "#a78bfa"),
+            ("Programme Median", t["median"], f"{t['median']:.2f}", "#facc15"),
             (
-                "Univ Avg",
+                "University Mean",
                 self.data["all"]["mean"],
                 f"{self.data['all']['mean']:.2f}",
                 "#4ade80",
@@ -1395,21 +1481,21 @@ class Explorer(App):
     def _rebuild_compare(self) -> None:
         cols = (
             ("name", "Name"),
-            ("adm", "Admn"),
-            ("prog", "Prog"),
+            ("adm", "Admission Number"),
+            ("prog", "Programme"),
             ("cgpa", "CGPA"),
-            ("rank", "Rk"),
-            ("pct", "Pct%"),
+            ("rank", "Rank"),
+            ("pct", "Percentile %"),
             ("z", "Z"),
-            ("stanine", "St"),
-            ("overall", "AllRk"),
+            ("stanine", "Stanine"),
+            ("overall", "Overall Rank"),
         )
         self.compare_list.sort(
             key=lambda s: self._cmp_sort_key(s, self.cmp_sort_col),
             reverse=self.cmp_sort_desc,
         )
         arrow = SORT_DESC if self.cmp_sort_desc else SORT_ASC
-        self.query_one("#cmp-bar", Static).update(
+        self.query_one("#cmp-bar", ScrollPanel).update(
             f"Comparing [bold #38bdf8]{len(self.compare_list)}[/] students  {SEPERATOR}  "
             f"Click header to sort  {SEPERATOR}  [bold]d[/] remove  {SEPERATOR}  [bold]x[/] clear  "
             f"{SEPERATOR}  [bold]Enter[/] open"
@@ -1423,12 +1509,12 @@ class Explorer(App):
 
         for s in self.compare_list:
             table.add_row(
-                s["name"][:18],
+                s["name"],
                 s["adm"],
-                s["prog"][:16],
+                s["prog"],
                 f"{s['cgpa']:.2f}",
                 f"#{s['rank']}",
-                f"{s['pct']:.1f}",
+                f"{s['pct']:.1f}%",
                 f"{s['z']:+.2f}",
                 f"S{s['stanine']}",
                 f"#{s['overall']}",
@@ -1440,18 +1526,25 @@ class Explorer(App):
                 lambda _w: Text(
                     "Add 2 or more students above (or press 'a' on Overview/Toppers).",
                     style="#64748b",
+                    no_wrap=True,
+                    overflow="ignore",
                 )
             )
             self.query_one("#cmp-z-chart", ChartBox).set_renderer(
-                lambda _w: Text("Percentile bars will appear here.", style="#64748b")
+                lambda _w: Text(
+                    "Percentile bars will appear here.",
+                    style="#64748b",
+                    no_wrap=True,
+                    overflow="ignore",
+                )
             )
-            self.query_one("#cmp-summary", Static).update(
+            self.query_one("#cmp-summary", ScrollPanel).update(
                 "[#64748b]Add students to see head-to-head CGPA and Z-score leaders.[/]"
             )
             return
 
         cg_rows = [
-            (s["name"][:14], s["cgpa"], f"{s['cgpa']:.2f}", palette[i % len(palette)])
+            (s["name"], s["cgpa"], f"{s['cgpa']:.2f}", palette[i % len(palette)])
             for i, s in enumerate(self.compare_list[:8])
         ]
         self.query_one("#cmp-cgpa-chart", ChartBox).set_renderer(
@@ -1460,9 +1553,9 @@ class Explorer(App):
 
         pct_rows = [
             (
-                s["name"][:14],
+                s["name"],
                 s["pct"],
-                f"{s['pct']:5.1f}% (z {s['z']:+.2f})",
+                f"{s['pct']:5.1f}% (Z {s['z']:+.2f})",
                 palette[i % len(palette)],
             )
             for i, s in enumerate(self.compare_list[:8])
@@ -1475,11 +1568,11 @@ class Explorer(App):
         low_cg = min(self.compare_list, key=lambda s: s["cgpa"])
         top_z = max(self.compare_list, key=lambda s: s["z"])
         gap = top_cg["cgpa"] - low_cg["cgpa"]
-        self.query_one("#cmp-summary", Static).update(
-            f"[bold #4ade80]Highest CGPA:[/] {escape(top_cg['name'][:18])} ({top_cg['cgpa']:.2f})  "
+        self.query_one("#cmp-summary", ScrollPanel).update(
+            f"[bold #4ade80]Highest CGPA:[/] {escape(top_cg['name'])} ({top_cg['cgpa']:.2f})  "
             f"{SEPERATOR}  [#94a3b8]Spread: {gap:.2f}[/]\n"
             f"[bold #facc15]Strongest in Class ({hlink('Z', 'z_score')}):[/] "
-            f"{escape(top_z['name'][:18])} (z {top_z['z']:+.2f}, {top_z['pct']:.1f} pct)\n"
+            f"{escape(top_z['name'])} (Z {top_z['z']:+.2f}, P{top_z['pct']:.1f})\n"
             f"[#94a3b8]Group Mean CGPA: {st.fmean(s['cgpa'] for s in self.compare_list):.2f}[/]"
         )
 
@@ -1489,37 +1582,40 @@ class Explorer(App):
         dups = dq["dup_adm_extra"] + dq["dup_enr_extra"]
         bad = dq["invalid_cgpa"] + dq["invalid_year"] + dq["cgpa_div_mismatch"]
 
-        self.query_one("#dq-kpi-raw", Static).update(
-            f"[#94a3b8]RAW CSV ROWS[/]\n[bold #38bdf8]{dq['raw_rows']}[/]  [#94a3b8]Uniq Adm {dq['unique_adm']}[/]"
+        self.query_one("#dq-kpi-raw", ScrollPanel).update(
+            f"[#94a3b8]RAW CSV ROWS[/]\n"
+            f"[bold #38bdf8]{dq['raw_rows']}[/]  [#94a3b8]Unique Admission {dq['unique_adm']}[/]"
         )
-        self.query_one("#dq-kpi-valid", Static).update(
-            f"[#94a3b8]VALID RECORDS[/]\n[bold #4ade80]{dq['valid_rows']}[/]  "
-            f"[#94a3b8]{100.0 * dq['valid_rows'] / raw:.1f}% usable[/]"
+        self.query_one("#dq-kpi-valid", ScrollPanel).update(
+            f"[#94a3b8]VALID RECORDS[/]\n"
+            f"[bold #4ade80]{dq['valid_rows']}[/]  [#94a3b8]{100.0 * dq['valid_rows'] / raw:.1f}% usable[/]"
         )
-        self.query_one("#dq-kpi-dups", Static).update(
-            f"[#94a3b8]DUPLICATES[/]\n[bold #facc15]{dups}[/]  [#94a3b8]Name+Prog {dq['dup_name_prog']}[/]"
+        self.query_one("#dq-kpi-dups", ScrollPanel).update(
+            f"[#94a3b8]DUPLICATES[/]\n"
+            f"[bold #facc15]{dups}[/]  [#94a3b8]Name + Programme {dq['dup_name_prog']}[/]"
         )
-        self.query_one("#dq-kpi-bad", Static).update(
-            f"[#94a3b8]ANOMALIES[/]\n[bold #fb7185]{bad}[/]  [#94a3b8]Skipped {dq['skipped_rows']}[/]"
+        self.query_one("#dq-kpi-bad", ScrollPanel).update(
+            f"[#94a3b8]ANOMALIES[/]\n"
+            f"[bold #fb7185]{bad}[/]  [#94a3b8]Skipped {dq['skipped_rows']}[/]"
         )
 
-        self.query_one("#dq-checks", Static).update(
+        self.query_one("#dq-checks", ScrollPanel).update(
             format_clickable_kv(
                 [
                     (
-                        "Dup Admn IDs",
+                        "Duplicate Admission IDs",
                         None,
                         f"{dq['dup_adm_ids']} IDs ({dq['dup_adm_extra']} extra rows)",
                         "#facc15" if dq["dup_adm_ids"] else "#4ade80",
                     ),
                     (
-                        "Dup Enrol IDs",
+                        "Duplicate Enrollment IDs",
                         None,
                         f"{dq['dup_enr_ids']} IDs ({dq['dup_enr_extra']} extra rows)",
                         "#facc15" if dq["dup_enr_ids"] else "#4ade80",
                     ),
                     (
-                        "Dup Name+Prog",
+                        "Duplicate Name + Programme",
                         None,
                         f"{dq['dup_name_prog']} potential duplicates",
                         "#facc15" if dq["dup_name_prog"] else "#4ade80",
@@ -1533,7 +1629,7 @@ class Explorer(App):
                     (
                         "Invalid CGPA",
                         None,
-                        f"{dq['invalid_cgpa']} out-of-range/non-num",
+                        f"{dq['invalid_cgpa']} out-of-range / non-numeric",
                         "#fb7185" if dq["invalid_cgpa"] else "#4ade80",
                     ),
                     (
@@ -1543,19 +1639,19 @@ class Explorer(App):
                         "#fb7185" if dq["invalid_year"] else "#4ade80",
                     ),
                     (
-                        "CGPA/Div Clash",
+                        "CGPA / Division Clash",
                         None,
                         f"{dq['cgpa_div_mismatch']} mismatches",
                         "#fb7185" if dq["cgpa_div_mismatch"] else "#4ade80",
                     ),
                     (
-                        "Prog Case Diff",
+                        "Programme Case Differences",
                         None,
                         f"{dq['inconsistent_progs']} inconsistent names",
                         "#facc15" if dq["inconsistent_progs"] else "#4ade80",
                     ),
                     (
-                        "Div Case Diff",
+                        "Division Case Differences",
                         None,
                         f"{dq['inconsistent_divs']} inconsistent labels",
                         "#facc15" if dq["inconsistent_divs"] else "#4ade80",
@@ -1567,7 +1663,7 @@ class Explorer(App):
                         "#38bdf8",
                     ),
                     (
-                        "Prog HHI",
+                        "Programme HHI",
                         "hhi",
                         f"{self.data['hhi']:.0f} / 10000 concentration",
                         "#a78bfa",
@@ -1578,14 +1674,14 @@ class Explorer(App):
 
         comp_rows = []
         for col in (
-            "Admn",
-            "Enrol",
+            "Admission Number",
+            "Enrollment Number",
             "Name",
             "Programme",
             "CGPA",
             "Division",
-            "Grad Date",
-            "Qual",
+            "Graduation Date",
+            "Qualification",
         ):
             if dq["col_present"][col]:
                 pct = 100.0 * dq["filled_counts"].get(col, 0) / raw
@@ -1608,7 +1704,7 @@ class Explorer(App):
             )
         else:
             issue_text = "[bold #4ade80]No invalid values or CGPA-Division mismatches detected.[/]"
-        self.query_one("#dq-issues", Static).update(issue_text)
+        self.query_one("#dq-issues", ScrollPanel).update(issue_text)
 
     def _rebuild_guide_table(self) -> None:
         q = self.guide_filter.strip().lower()
@@ -1625,11 +1721,11 @@ class Explorer(App):
             table.add_row(title)
         if self.guide_keys:
             table.move_cursor(row=0)
-            self.query_one("#guide-detail", Static).update(
+            self.query_one("#guide-detail", ScrollPanel).update(
                 format_help_card(self.guide_keys[0])
             )
         else:
-            self.query_one("#guide-detail", Static).update(
+            self.query_one("#guide-detail", ScrollPanel).update(
                 "[#64748b]No matching topics.[/]"
             )
 
@@ -1669,7 +1765,7 @@ class Explorer(App):
                 return
             matches = search_students(self.students, q)
             if not matches:
-                self.query_one("#cmp-bar", Static).update(
+                self.query_one("#cmp-bar", ScrollPanel).update(
                     f"[bold #f87171]No student matching '{escape(q)}'.[/]"
                 )
             elif len(matches) == 1:
@@ -1701,7 +1797,7 @@ class Explorer(App):
         elif tid == "top-table" and 0 <= event.cursor_row < len(self.topper_rows):
             self._show_topper_preview(self.topper_rows[event.cursor_row][1])
         elif tid == "guide-table" and 0 <= event.cursor_row < len(self.guide_keys):
-            self.query_one("#guide-detail", Static).update(
+            self.query_one("#guide-detail", ScrollPanel).update(
                 format_help_card(self.guide_keys[event.cursor_row])
             )
 

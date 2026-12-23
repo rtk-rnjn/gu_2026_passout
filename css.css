@@ -11,6 +11,13 @@ Screen {
     link-style-hover: bold;
     link-color-hover: #38bdf8;
     link-background-hover: #2b3344;
+    scrollbar-size: 1 1;
+    scrollbar-color: #334155;
+    scrollbar-color-hover: #38bdf8;
+    scrollbar-color-active: #38bdf8;
+    scrollbar-background: #151820;
+    scrollbar-background-hover: #151820;
+    scrollbar-background-active: #151820;
 }
 #topbar {
     height: 1;
@@ -32,10 +39,10 @@ Screen {
 .flat-input:focus {
     background: #2b3344;
 }
-#adm-input { width: 38; }
-#prog-filter { width: 30; }
-#top-filter { width: 30; }
-#cmp-input { width: 34; }
+#adm-input { width: 42; }
+#prog-filter { width: 32; }
+#top-filter { width: 34; }
+#cmp-input { width: 38; }
 #guide-filter { width: 1fr; margin-bottom: 1; }
 TabbedContent, ContentSwitcher {
     height: 1fr;
@@ -61,6 +68,14 @@ Tab.-active {
     background: #181c24;
     color: #94a3b8;
 }
+.status-bar-scroll {
+    height: 2;
+    padding: 0 1;
+    background: #181c24;
+    color: #94a3b8;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
 .bar-row {
     height: 1;
     background: #181c24;
@@ -70,18 +85,22 @@ Tab.-active {
     width: 1fr;
     height: 1;
     color: #94a3b8;
+    overflow-x: auto;
+    overflow-y: hidden;
 }
 .kpi-row {
-    height: 2;
+    height: 3;
     margin-top: 1;
 }
 .kpi {
     width: 1fr;
-    height: 2;
+    height: 3;
     background: #181c24;
     border-left: heavy #38bdf8;
     padding: 0 1;
     margin-right: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
 }
 .kpi-last { margin-right: 0; }
 .kpi-green { border-left: heavy #4ade80; }
@@ -92,7 +111,17 @@ Tab.-active {
     background: #181c24;
     border: solid #2a3140;
     padding: 0 1;
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: auto;
+}
+.scroll-content {
+    width: auto;
+    min-width: 100%;
+    height: auto;
+}
+.scroll-content-wrap {
+    width: 1fr;
+    height: auto;
 }
 #dash-body, #prog-split, #trends-split, #top-split, #cmp-split, #dq-split, #guide-split {
     height: 1fr;
@@ -103,26 +132,28 @@ Tab.-active {
 #mid-col { width: 30%; height: 1fr; margin-right: 1; overflow: hidden; }
 #right-col { width: 32%; height: 1fr; overflow: hidden; }
 #bands-panel { height: 1fr; }
-#box-panel { height: 5; }
-#compare-panel { height: 6; }
+#box-panel { height: 6; }
+#compare-panel { height: 7; }
 #split-panel { height: 1fr; }
 #user-math-panel { height: 1fr; }
-#prog-mini-panel { height: 6; }
+#prog-mini-panel { height: 7; }
 #prog-table {
     width: 56%;
     height: 1fr;
     margin-right: 1;
     background: #181c24;
     border: solid #2a3140;
+    overflow-x: auto;
+    overflow-y: auto;
 }
 #prog-right { width: 44%; height: 1fr; overflow: hidden; }
 #prog-bands-panel { height: 1fr; }
-#prog-box-panel { height: 5; }
-#prog-math-panel { height: 10; }
+#prog-box-panel { height: 6; }
+#prog-math-panel { height: 11; }
 #trends-left { width: 52%; height: 1fr; margin-right: 1; overflow: hidden; }
 #trends-right { width: 48%; height: 1fr; overflow: hidden; }
 #year-bars-panel { height: 1fr; }
-#year-spark-panel { height: 6; }
+#year-spark-panel { height: 7; }
 #qual-panel { height: 1fr; }
 #div-panel { height: 1fr; }
 #top-table {
@@ -131,21 +162,25 @@ Tab.-active {
     margin-right: 1;
     background: #181c24;
     border: solid #2a3140;
+    overflow-x: auto;
+    overflow-y: auto;
 }
 #top-right { width: 34%; height: 1fr; overflow: hidden; }
 #top-card { height: 1fr; }
-#top-cmp { height: 7; }
+#top-cmp { height: 8; }
 #cmp-table {
     width: 58%;
     height: 1fr;
     margin-right: 1;
     background: #181c24;
     border: solid #2a3140;
+    overflow-x: auto;
+    overflow-y: auto;
 }
 #cmp-right { width: 42%; height: 1fr; overflow: hidden; }
 #cmp-cgpa-chart { height: 1fr; }
 #cmp-z-chart { height: 1fr; }
-#cmp-summary { height: 5; }
+#cmp-summary { height: 6; }
 #dq-left { width: 48%; height: 1fr; margin-right: 1; overflow: hidden; }
 #dq-right { width: 52%; height: 1fr; overflow: hidden; }
 #dq-checks { height: 1fr; }
@@ -156,10 +191,14 @@ Tab.-active {
     height: 1fr;
     background: #181c24;
     border: solid #2a3140;
+    overflow-x: auto;
+    overflow-y: auto;
 }
 #guide-detail {
     width: 66%;
     height: 1fr;
     padding: 1 2;
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 Footer { background: #151820; }

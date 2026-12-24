@@ -406,7 +406,7 @@
         <span class="font-bold text-[15px] text-[#38bdf8] tracking-tight">CGPA Explorer</span>
         <span id="brand-meta" class="text-xs text-[#94a3b8] font-mono-num"></span>
       </button>
-      <span id="dataset-badge" class="text-[11px] px-2 py-0.5 bg-[#232936] text-[#94a3b8] border border-[#334155]">Sample CSV</span>
+      <span id="dataset-badge" class="text-[11px] px-2 py-0.5 bg-[#232936] text-[#94a3b8] border border-[#334155]">Loading data...</span>
     </div>
 
     <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
@@ -420,11 +420,9 @@
         />
         <button id="btn-search-go" class="action-btn ml-1" title="Search">Go</button>
       </div>
-      <input id="csv-file-input" type="file" accept=".csv,text/csv" class="hidden" />
-      <button id="btn-upload-csv" class="action-btn action-btn-primary" title="Load your own data.csv">Load CSV</button>
-      <button id="btn-load-url" class="action-btn" title="Load a public CSV from an HTTPS URL (u)">Load URL</button>
-      <button id="btn-load-sample" class="action-btn hidden" title="Reload built-in sample dataset">Sample</button>
-      <button id="btn-help" class="action-btn font-bold" title="Mathematical Notations Reference (?)">?</button>
+      <button id="btn-swarm" type="button" class="action-btn inline-flex items-center self-stretch" title="Rebuild this page with swarm cursors (Ctrl+Alt+S)" aria-label="Rebuild this page with swarm cursors">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4.6 3.9C4.2 3.1 4.9 2.4 5.7 2.8L20.6 9.4C21.5 9.8 21.4 11.1 20.4 11.3L13.9 12.9C13.4 13 13 13.4 12.9 13.9L11.3 20.4C11.1 21.4 9.8 21.5 9.4 20.6Z"/></svg>
+      </button>
     </div>
   </header>
 
@@ -706,7 +704,7 @@
       <span><kbd class="text-[#38bdf8] font-mono-num">d</kbd>/<kbd class="text-[#38bdf8] font-mono-num">x</kbd> Del/Clear</span>
       <span><kbd class="text-[#38bdf8] font-mono-num">?</kbd> Notations</span>
     </div>
-    <div class="text-[#475569]">Drag &amp; drop any data.csv onto window</div>
+    <div class="text-[#475569]">Ctrl+Alt+S starts the swarm</div>
   </footer>
 
   <!-- Help Modal -->
@@ -2353,7 +2351,7 @@
         }
       } catch (err) {
         const msg = err?.name === "TypeError"
-          ? "Could not fetch URL (server may block cross-origin requests or link is unreachable). Download the CSV and use Load CSV instead."
+          ? "Could not fetch the data. Check your connection and reload the page."
           : `Failed to load CSV: ${err.message}`;
         if (fromModal) {
           status.textContent = msg;
@@ -2386,6 +2384,7 @@
     // TAB 1: OVERVIEW (DATASET & STUDENT)
     // =========================================================================
     function showDatasetOverview(error = null) {
+      if (!state.data) return;
       state.currentStudent = null;
       const t = state.data.all;
       const stats = state.data.progs;
@@ -2395,7 +2394,7 @@
       if (error) {
         bar.innerHTML = `<span class="font-bold text-[#f87171]">${esc(error)}</span>`;
       } else {
-        bar.innerHTML = `<span class="text-[#94a3b8]">Dataset Overview — Search by Name, Admission Number, or Enrollment Number above, or load your own CSV.</span>`;
+        bar.innerHTML = `<span class="text-[#94a3b8]">Dataset Overview — Search by Name, Admission Number, or Enrollment Number above.</span>`;
       }
 
       document.getElementById("kpi-cgpa").innerHTML = `
@@ -2581,6 +2580,7 @@
     // TAB 2: PROGRAMMES
     // =========================================================================
     function rebuildProgTable(keepProg = null) {
+      if (!state.data) return;
       const stats = state.data.progs;
       const q = state.progFilter.trim().toLowerCase();
       const pool = Object.keys(stats).filter((p) => !q || p.toLowerCase().includes(q));
@@ -2785,6 +2785,7 @@
     }
 
     function rebuildToppers() {
+      if (!state.data) return;
       const [, modeLabel] = TOPPER_MODES[state.topperModeIdx];
       let { rows, cols } = topperBaseRows();
       const colKeys = cols.map((c) => c[0]);
@@ -3127,7 +3128,6 @@
         document.getElementById("brand-meta").textContent =
           `${students.length} students | ${Object.keys(data.progs).length} programmes`;
         document.getElementById("dataset-badge").textContent = name;
-        document.getElementById("btn-load-sample").classList.toggle("hidden", isSample);
 
         showDatasetOverview();
         rebuildProgTable();
@@ -3185,7 +3185,31 @@
       }
     }
 
+    // Swarm cursors: the script starts itself on first load, then exposes toggle()
+    const SWARM_SRC = "swam_cursor.js";
+    let swarmLoading = false;
+
+    function toggleSwarm() {
+      document.activeElement?.blur();
+      if (window.__swarmRebuild) {
+        window.__swarmRebuild.toggle();
+        return;
+      }
+      if (swarmLoading) return;
+      swarmLoading = true;
+      const script = document.createElement("script");
+      script.src = SWARM_SRC;
+      script.onload = () => { swarmLoading = false; };
+      script.onerror = () => {
+        swarmLoading = false;
+        script.remove();
+        showToast(`Could not load ${SWARM_SRC}`);
+      };
+      document.head.appendChild(script);
+    }
+
     function cycleSort() {
+      if (!state.data) return;
       if (state.activeTab === "tab-2") {
         state.progSortIdx = (state.progSortIdx + 1) % PROG_SORT_COLS.length;
         state.progSortDesc = PROG_SORT_COLS[state.progSortIdx][2];
@@ -3282,70 +3306,13 @@
         switchTab("tab-1");
         showDatasetOverview();
       });
-      document.getElementById("btn-help").addEventListener("click", () => openHelpModal("math_notations"));
+      document.getElementById("btn-swarm").addEventListener("click", toggleSwarm);
       document.getElementById("btn-search-go").addEventListener("click", runGlobalSearch);
       document.getElementById("adm-input").addEventListener("keydown", (e) => {
         if (e.key !== "Enter") return;
         e.preventDefault();
         e.stopPropagation();
         runGlobalSearch();
-      });
-
-      // CSV Upload
-      const fileInput = document.getElementById("csv-file-input");
-      document.getElementById("btn-upload-csv").addEventListener("click", () => fileInput.click());
-      fileInput.addEventListener("change", (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => loadDataset(String(reader.result || ""), file.name, false);
-        reader.readAsText(file);
-        fileInput.value = "";
-      });
-      document.getElementById("btn-load-sample").addEventListener("click", () => {
-        loadDataset(generateSampleCSV(), "Sample CSV", true);
-        showToast("Reloaded Sample CSV");
-      });
-      document.getElementById("btn-load-url").addEventListener("click", openUrlModal);
-      document.getElementById("url-cancel").addEventListener("click", closeUrlModal);
-      document.getElementById("url-modal").addEventListener("click", (e) => {
-        if (e.target.id === "url-modal") closeUrlModal();
-      });
-      document.getElementById("url-fetch-btn").addEventListener("click", () => {
-        fetchCsvFromUrl(document.getElementById("csv-url-input").value, true);
-      });
-      document.getElementById("csv-url-input").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          fetchCsvFromUrl(e.target.value, true);
-        } else if (e.key === "Escape") {
-          e.preventDefault();
-          closeUrlModal();
-        }
-      });
-
-      // Drag & drop CSV
-      let dragDepth = 0;
-      const overlay = document.getElementById("drop-overlay");
-      window.addEventListener("dragenter", (e) => {
-        e.preventDefault();
-        dragDepth++;
-        overlay.classList.remove("hidden");
-      });
-      window.addEventListener("dragover", (e) => e.preventDefault());
-      window.addEventListener("dragleave", () => {
-        dragDepth = Math.max(0, dragDepth - 1);
-        if (dragDepth === 0) overlay.classList.add("hidden");
-      });
-      window.addEventListener("drop", (e) => {
-        e.preventDefault();
-        dragDepth = 0;
-        overlay.classList.add("hidden");
-        const file = e.dataTransfer?.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => loadDataset(String(reader.result || ""), file.name, false);
-        reader.readAsText(file);
       });
 
       // Tab 1 buttons
@@ -3506,6 +3473,14 @@
 
       // Keyboard Shortcuts (matching Textual bindings)
       document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey && e.altKey && !e.metaKey && e.code === "KeyS") {
+          e.preventDefault();
+          if (!e.repeat) toggleSwarm();
+          return;
+        }
+        // Keep page shortcuts quiet while the swarm covers the page
+        if (window.__swarmRebuild?.app) return;
+
         const helpOpen = !document.getElementById("help-modal").classList.contains("hidden");
         const matchOpen = !document.getElementById("match-modal").classList.contains("hidden");
         const urlOpen = !document.getElementById("url-modal").classList.contains("hidden");
@@ -3576,31 +3551,20 @@
           removeSelectedCompare();
         } else if (e.key === "x") {
           clearCompare();
-        } else if (e.key === "u") {
-          e.preventDefault();
-          openUrlModal();
         }
       });
     }
 
     // Boot
     bindEvents();
-    loadDataset(generateSampleCSV(), "Sample CSV", true);
-    let startupUrl = DEFAULT_CSV_URL;
-    try {
-      const queryCsv = new URLSearchParams(window.location.search).get("csv");
-      if (queryCsv) startupUrl = queryCsv;
-    } catch {
-      // ignore invalid query params
-    }
-    if (startupUrl) {
-      document.getElementById("dataset-badge").textContent = "Loading data.csv...";
-      fetchCsvFromUrl(startupUrl, false).then(() => {
-        if (state.isSample) {
-          document.getElementById("dataset-badge").textContent = "Sample CSV";
-        }
-      });
-    }
+    rebuildGuideTable();
+    document.getElementById("student-bar").textContent = "Loading data...";
+    fetchCsvFromUrl(DEFAULT_CSV_URL, false).then(() => {
+      if (!state.data) {
+        document.getElementById("dataset-badge").textContent = "Data unavailable";
+        document.getElementById("student-bar").textContent = "Could not load the data. Reload the page to try again.";
+      }
+    });
   })();
   </script>
 </body>

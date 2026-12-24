@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <link rel="stylesheet" href="style.css" />
-  <script src="constants.js"></script>
+  <link rel="stylesheet" href="styles/style.css" />
+  <script src="styles/constants.js"></script>
 </head>
 <body class="app-shell flex flex-col">
 
@@ -391,8 +391,8 @@
             id="csv-url-input"
             type="url"
             class="flat-input flex-1"
-            value="https://raw.githubusercontent.com/rtk-rnjn/gu_2026_passout/refs/heads/main/data.csv"
-            placeholder="https://raw.githubusercontent.com/rtk-rnjn/gu_2026_passout/refs/heads/main/data.csv"
+            value="https://raw.githubusercontent.com/rtk-rnjn/gu_2026_passout/refs/heads/main/data/data.csv"
+            placeholder="https://raw.githubusercontent.com/rtk-rnjn/gu_2026_passout/refs/heads/main/data/data.csv"
             autocomplete="off"
           />
           <button id="url-fetch-btn" class="action-btn action-btn-primary">Fetch</button>
@@ -407,6 +407,6 @@
 
   <!-- Toasts -->
   <div id="toast-container"></div>
-  <script src="script.js"></script>
+  <script src="styles/script.js"></script>
 </body>
 </html>

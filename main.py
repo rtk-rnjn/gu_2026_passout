@@ -25,8 +25,8 @@ from textual.widgets import (
     TabPane,
 )
 
-from help import HELP_LIST, HELP_MAP
-from utils import (
+from texual.help import HELP_LIST, HELP_MAP
+from texual.utils import (
     BANDS,
     _tail6_key,
     analyze,
@@ -36,11 +36,11 @@ from utils import (
     search_students,
 )
 
-DATA_FILE = Path("data.csv")
-BP_XS = 52  # Small & standard mobile (320px..430px)
-BP_NARROW = 90  # Large mobile & portrait tablet (up to ~768px)
-BP_MD = 120  # Landscape tablet & compact desktop
-BP_SHORT = 22  # Short terminal / mobile virtual keyboard open
+DATA_FILE = Path("data/data.csv")
+BP_XS = 52
+BP_NARROW = 90
+BP_MD = 120
+BP_SHORT = 22
 
 BLK_FULL = "\N{FULL BLOCK}"
 BLK_FRAC = (
@@ -637,7 +637,7 @@ class Explorer(App):
         Binding("escape", "blur_input", "Unfocus", show=False),
     ]
 
-    CSS = inspect.cleandoc(Path("css.css").read_text(encoding="utf-8"))
+    CSS = inspect.cleandoc(Path("texual/styles/css.css").read_text(encoding="utf-8"))
 
     def __init__(self, students, data, dq):
         super().__init__()

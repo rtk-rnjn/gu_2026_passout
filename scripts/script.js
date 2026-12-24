@@ -1,7 +1,7 @@
 (function () {
     "use strict";
 
-    const DEFAULT_CSV_URL = "https://raw.githubusercontent.com/rtk-rnjn/gu_2026_passout/refs/heads/main/data.csv";
+    const DEFAULT_CSV_URL = "https://raw.githubusercontent.com/rtk-rnjn/gu_2026_passout/refs/heads/main/data/data.csv";
 
     function esc(str) {
         return String(str ?? "")
@@ -2000,7 +2000,7 @@
         }
     }
 
-    const SWARM_SRC = "swarm_cursor.js";
+    const SWARM_SRC = "scripts/swarm_cursor.js";
     let swarmLoading = false;
 
     function toggleSwarm() {

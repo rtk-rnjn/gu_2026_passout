@@ -1002,8 +1002,25 @@
         </div>`;
     }
 
+    const SWARM_PREF_KEY = "cgpa_swarm_enabled";
+
+    function isBigScreen() {
+        return window.matchMedia("(min-width: 1024px)").matches &&
+            !window.matchMedia("(pointer: coarse) and (hover: none)").matches;
+    }
+
+    function getInitialSwarmEnabled() {
+        try {
+            const saved = localStorage.getItem(SWARM_PREF_KEY);
+            if (saved === "true") return true;
+            if (saved === "false") return false;
+        } catch {}
+        return isBigScreen();
+    }
+
     const state = {
         students: [],
+        swarmEnabled: getInitialSwarmEnabled(),
         data: null,
         dq: null,
         datasetName: "Sample CSV",
@@ -1100,6 +1117,7 @@
         } else {
             switchTab("tab-1");
             showStudent(student);
+            triggerSwarmIfEnabled();
         }
     }
 
@@ -1978,6 +1996,7 @@
         } else if (matches.length === 1) {
             switchTab("tab-1");
             showStudent(matches[0]);
+            triggerSwarmIfEnabled();
         } else {
             openMatchModal(q, matches, "view");
         }
@@ -2003,12 +2022,41 @@
     const SWARM_SRC = "scripts/swarm_cursor.js";
     let swarmLoading = false;
 
-    function toggleSwarm() {
-        document.activeElement?.blur();
-        if (window.__swarmRebuild) {
-            window.__swarmRebuild.toggle();
-            return;
+    function updateSwarmMenuUI() {
+        const toggleBtn = document.getElementById("btn-swarm-toggle");
+        if (toggleBtn) {
+            toggleBtn.textContent = state.swarmEnabled ? "Disable swarming" : "Enable swarming";
         }
+    }
+
+    function closeSwarmMenu() {
+        const menu = document.getElementById("swarm-menu");
+        const btn = document.getElementById("btn-swarm");
+        if (menu) menu.classList.add("hidden");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleSwarmMenu() {
+        const menu = document.getElementById("swarm-menu");
+        const btn = document.getElementById("btn-swarm");
+        if (!menu || !btn) return;
+        const willOpen = menu.classList.contains("hidden");
+        menu.classList.toggle("hidden", !willOpen);
+        btn.setAttribute("aria-expanded", String(willOpen));
+    }
+
+    function setSwarmEnabled(enabled) {
+        state.swarmEnabled = Boolean(enabled);
+        try {
+            localStorage.setItem(SWARM_PREF_KEY, String(state.swarmEnabled));
+        } catch {}
+        updateSwarmMenuUI();
+        if (!state.swarmEnabled && window.__swarmRebuild?.app) {
+            window.__swarmRebuild.stop(false);
+        }
+    }
+
+    function loadSwarmScript() {
         if (swarmLoading) return;
         swarmLoading = true;
         const script = document.createElement("script");
@@ -2020,6 +2068,33 @@
             showToast(`Could not load ${SWARM_SRC}`);
         };
         document.head.appendChild(script);
+    }
+
+    function playSwarm() {
+        closeSwarmMenu();
+        document.activeElement?.blur();
+        requestAnimationFrame(() => {
+            if (window.__swarmRebuild) {
+                window.__swarmRebuild.restart();
+                return;
+            }
+            loadSwarmScript();
+        });
+    }
+
+    function triggerSwarmIfEnabled() {
+        if (!state.swarmEnabled) return;
+        playSwarm();
+    }
+
+    function toggleSwarm() {
+        closeSwarmMenu();
+        document.activeElement?.blur();
+        if (window.__swarmRebuild) {
+            window.__swarmRebuild.toggle();
+            return;
+        }
+        loadSwarmScript();
     }
 
     function cycleSort() {
@@ -2114,7 +2189,20 @@
             switchTab("tab-1");
             showDatasetOverview();
         });
-        document.getElementById("btn-swarm").addEventListener("click", toggleSwarm);
+        document.getElementById("btn-swarm").addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleSwarmMenu();
+        });
+        document.getElementById("btn-swarm-play").addEventListener("click", () => {
+            playSwarm();
+        });
+        document.getElementById("btn-swarm-toggle").addEventListener("click", () => {
+            closeSwarmMenu();
+            setSwarmEnabled(!state.swarmEnabled);
+        });
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest("#swarm-dropdown")) closeSwarmMenu();
+        });
         document.getElementById("btn-search-go").addEventListener("click", runGlobalSearch);
         document.getElementById("adm-input").addEventListener("keydown", (e) => {
             if (e.key !== "Enter") return;
@@ -2280,6 +2368,13 @@
             }
             if (window.__swarmRebuild?.app) return;
 
+            const swarmMenuOpen = !document.getElementById("swarm-menu").classList.contains("hidden");
+            if (swarmMenuOpen && e.key === "Escape") {
+                e.preventDefault();
+                closeSwarmMenu();
+                return;
+            }
+
             const helpOpen = !document.getElementById("help-modal").classList.contains("hidden");
             const matchOpen = !document.getElementById("match-modal").classList.contains("hidden");
             const urlOpen = !document.getElementById("url-modal").classList.contains("hidden");
@@ -2355,12 +2450,15 @@
     }
 
     bindEvents();
+    updateSwarmMenuUI();
     rebuildGuideTable();
     document.getElementById("student-bar").textContent = "Loading data...";
     fetchCsvFromUrl(DEFAULT_CSV_URL, false).then(() => {
         if (!state.data) {
             document.getElementById("dataset-badge").textContent = "Data unavailable";
             document.getElementById("student-bar").textContent = "Could not load the data. Reload the page to try again.";
+            return;
         }
+        triggerSwarmIfEnabled();
     });
 })();

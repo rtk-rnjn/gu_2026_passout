@@ -3140,13 +3140,15 @@
             v.status.innerHTML = `Rebuilt by <b>${workers}</b> agents in <b>${secs}s</b>`;
             v.barFill.style.width = "100%";
             v.dots.innerHTML = "";
-            v.root.querySelector('[data-a="live"]').hidden = false;
-            v.root.querySelector('[data-a="replay"]').hidden = false;
             v.root.querySelector('[data-a="tour"]').hidden = true;
             v.root.querySelector('[data-a="speed"]').hidden = true;
             this.tour = false;
+            this._exitTimer = setTimeout(() => {
+                if (app === this && !this.dead) stop(true);
+            }, 500);
         }
         destroy(reveal) {
+            clearTimeout(this._exitTimer);
             unhidePage();
             if (this.sfx) {
                 if (reveal) this.sfx.release();
@@ -3170,12 +3172,14 @@
                     c.gen = null;
                     c.follow = false;
                 }
+                this.view.host.style.setProperty("pointer-events", "none", "important");
                 this.view.hud.classList.remove("on");
                 setTimeout(() => {
                     this.view.host.style.setProperty("opacity", "0", "important");
                 }, 450);
                 setTimeout(finish, 1150);
             } else {
+                this.view.host.style.setProperty("pointer-events", "none", "important");
                 this.view.host.style.setProperty("transition", "opacity .25s ease", "important");
                 this.view.host.style.setProperty("opacity", "0", "important");
                 this.dead = true;
@@ -3221,10 +3225,11 @@
         if (app) {
             const a = app;
             app = null;
+            clearTimeout(a._exitTimer);
             a.dead = true;
             cancelAnimationFrame(a.raf);
             for (const u of a.unbinds || []) u();
-            a.view.host.remove();
+            if (a.view) a.view.host.remove();
             if (a.sfx) a.sfx.close(0.1);
             if (lastShot) a.env.scrollTo(lastShot.at.sy, lastShot.at.sx);
         }
@@ -3233,7 +3238,7 @@
     window[KEY] = {
         toggle() {
             if (app) stop(false); else start();
-        }, start, stop, get app() {
+        }, start, stop, restart, get app() {
             return app;
         }, debug: { captureModel, detectEnv, Sound }
     };

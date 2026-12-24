@@ -42,9 +42,15 @@
         />
         <button id="btn-search-go" class="action-btn ml-1" title="Search">Go</button>
       </div>
-      <button id="btn-swarm" type="button" class="action-btn inline-flex items-center self-stretch" title="Rebuild this page with swarm cursors (Ctrl+Alt+S)" aria-label="Rebuild this page with swarm cursors">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4.6 3.9C4.2 3.1 4.9 2.4 5.7 2.8L20.6 9.4C21.5 9.8 21.4 11.1 20.4 11.3L13.9 12.9C13.4 13 13 13.4 12.9 13.9L11.3 20.4C11.1 21.4 9.8 21.5 9.4 20.6Z"/></svg>
-      </button>
+      <div id="swarm-dropdown" class="relative inline-flex self-stretch">
+        <button id="btn-swarm" type="button" class="action-btn inline-flex items-center self-stretch" title="Swarm animation options (Ctrl+Alt+S)" aria-label="Swarm animation options" aria-haspopup="menu" aria-expanded="false" aria-controls="swarm-menu">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4.6 3.9C4.2 3.1 4.9 2.4 5.7 2.8L20.6 9.4C21.5 9.8 21.4 11.1 20.4 11.3L13.9 12.9C13.4 13 13 13.4 12.9 13.9L11.3 20.4C11.1 21.4 9.8 21.5 9.4 20.6Z"/></svg>
+        </button>
+        <div id="swarm-menu" class="hidden absolute right-0 top-full mt-1 w-44 bg-[#181c24] border border-[#2a3140] shadow-lg z-50 py-1" role="menu" aria-labelledby="btn-swarm">
+          <button id="btn-swarm-play" type="button" class="w-full text-left px-3 py-1.5 text-xs text-[#e2e8f0] hover:bg-[#232936] cursor-pointer bg-transparent border-none" role="menuitem">Play animation</button>
+          <button id="btn-swarm-toggle" type="button" class="w-full text-left px-3 py-1.5 text-xs text-[#e2e8f0] hover:bg-[#232936] cursor-pointer bg-transparent border-none" role="menuitem">Disable swarming</button>
+        </div>
+      </div>
     </div>
   </header>
 

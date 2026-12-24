@@ -1,0 +1,377 @@
+:root {
+    --bg-base: #111318;
+    --bg-surface: #181c24;
+    --bg-tabs: #151820;
+    --bg-tab-active: #1e2430;
+    --bg-input: #232936;
+    --bg-hover: #2b3344;
+    --border-subtle: #2a3140;
+    --border-strong: #334155;
+    --text-bright: #f8fafc;
+    --text-primary: #e2e8f0;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --accent-sky: #38bdf8;
+    --accent-blue: #60a5fa;
+    --accent-blue-deep: #3b82f6;
+    --accent-green: #4ade80;
+    --accent-amber: #facc15;
+    --accent-purple: #a78bfa;
+    --accent-rose: #fb7185;
+    --accent-red: #f87171;
+    --font-term: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-term);
+    font-size: 16px;
+    line-height: 1.4;
+    height: 100%;
+}
+
+.font-mono-num {
+    font-family: var(--font-term);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Custom flat scrollbars */
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+::-webkit-scrollbar-track {
+    background: var(--bg-tabs);
+}
+::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 0;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-sky);
+}
+
+/* Flat panels */
+.panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+}
+
+.panel-header {
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background-color: #151921;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.panel-body {
+    padding: 10px 12px;
+    overflow: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* Flat inputs & buttons */
+.flat-input {
+    background-color: var(--bg-input);
+    color: var(--text-bright);
+    border: 1px solid var(--border-strong);
+    padding: 5px 10px;
+    font-size: 12.5px;
+    outline: none;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.flat-input::placeholder {
+    color: var(--text-dim);
+}
+.flat-input:focus {
+    background-color: var(--bg-hover);
+    border-color: var(--accent-sky);
+}
+
+.action-btn {
+    background-color: var(--bg-input);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-strong);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.action-btn:hover {
+    background-color: var(--bg-hover);
+    color: var(--accent-sky);
+    border-color: var(--accent-sky);
+}
+.action-btn:active {
+    background-color: var(--border-strong);
+}
+.action-btn-primary {
+    background-color: #1e293b;
+    color: var(--accent-sky);
+    border-color: var(--accent-sky);
+}
+.action-btn-primary:hover {
+    background-color: var(--accent-sky);
+    color: #0f172a;
+}
+
+/* Tabs */
+.tab-btn {
+    padding: 7px 13px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background-color: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+.tab-btn:hover {
+    background-color: var(--bg-surface);
+    color: var(--text-bright);
+}
+.tab-btn.active {
+    background-color: var(--bg-tab-active);
+    color: var(--accent-sky);
+    border-bottom-color: var(--accent-sky);
+    font-weight: 700;
+}
+
+/* KPI cards */
+.kpi-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-left-width: 4px;
+    padding: 8px 12px;
+    min-width: 0;
+}
+.kpi-sky { border-left-color: var(--accent-sky); }
+.kpi-green { border-left-color: var(--accent-green); }
+.kpi-amber { border-left-color: var(--accent-amber); }
+.kpi-purple { border-left-color: var(--accent-purple); }
+.kpi-rose { border-left-color: var(--accent-rose); }
+
+/* Help link button */
+.hlink {
+    background: transparent;
+    border: none;
+    padding: 0 2px;
+    margin: 0 -2px;
+    color: var(--text-muted);
+    cursor: pointer;
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 2px;
+    text-decoration-color: #475569;
+}
+.hlink:hover {
+    color: var(--accent-sky);
+    background-color: var(--bg-hover);
+    text-decoration-color: var(--accent-sky);
+}
+
+/* Data tables */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+.data-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: #151921;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border-strong);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+}
+.data-table thead th:hover {
+    color: var(--accent-sky);
+    background-color: var(--bg-tab-active);
+}
+.data-table thead th.num,
+.data-table tbody td.num {
+    text-align: right;
+}
+.data-table tbody tr {
+    border-bottom: 1px solid #1f2532;
+    cursor: pointer;
+}
+.data-table tbody tr:hover {
+    background-color: #202634;
+}
+.data-table tbody tr.selected {
+    background-color: #1e2a3b;
+    outline: 1px solid var(--accent-sky);
+    outline-offset: -1px;
+}
+.data-table tbody td {
+    padding: 6px 10px;
+    white-space: nowrap;
+    color: var(--text-primary);
+}
+
+/* KV list */
+.kv-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    padding: 3px 0;
+    border-bottom: 1px solid #1e232e;
+    font-size: 12px;
+}
+.kv-row:last-child {
+    border-bottom: none;
+}
+.kv-key {
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.kv-val {
+    text-align: right;
+    word-break: break-word;
+}
+
+/* Horizontal bar chart */
+.hbar-chart {
+    display: grid;
+    grid-template-columns: fit-content(40%) minmax(40px, 1fr) max-content;
+    column-gap: 8px;
+}
+.hbar-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    padding: 3px 0;
+    font-size: 12px;
+}
+.hbar-track {
+    height: 12px;
+    background-color: #232936;
+    position: relative;
+    overflow: hidden;
+}
+.hbar-fill {
+    height: 100%;
+    transition: width 0.2s ease;
+}
+
+/* Modal backdrop */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(10, 12, 16, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px;
+}
+.modal-backdrop.hidden {
+    display: none;
+}
+.modal-card {
+    background-color: var(--bg-surface);
+    border: 2px solid var(--accent-sky);
+    width: 100%;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Drag & drop overlay */
+#drop-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(17, 19, 24, 0.9);
+    border: 3px dashed var(--accent-sky);
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+#drop-overlay.hidden {
+    display: none;
+}
+
+/* Toast */
+#toast-container {
+    position: fixed;
+    bottom: 36px;
+    right: 16px;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+}
+.toast-item {
+    background-color: #1e293b;
+    border: 1px solid var(--accent-sky);
+    color: var(--text-bright);
+    padding: 8px 14px;
+    font-size: 12px;
+    pointer-events: auto;
+}
+
+@media (min-width: 1024px) {
+    .app-shell {
+    height: 100vh;
+    overflow: hidden;
+    }
+    .tab-pane.active {
+    height: 100%;
+    overflow: hidden;
+    }
+}
+@media (max-width: 1023px) {
+    .app-shell {
+    min-height: 100vh;
+    }
+    .tab-pane.active {
+    overflow: visible;
+    }
+}
+.tab-pane {
+    display: none;
+}
+.tab-pane.active {
+    display: flex;
+    flex-direction: column;
+}

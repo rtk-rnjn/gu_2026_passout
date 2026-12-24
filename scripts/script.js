@@ -1117,7 +1117,7 @@
         } else {
             switchTab("tab-1");
             showStudent(student);
-            triggerSwarmIfEnabled();
+            triggerSwarmIfEnabled({ targets: ["#tab-1"] });
         }
     }
 
@@ -1996,7 +1996,7 @@
         } else if (matches.length === 1) {
             switchTab("tab-1");
             showStudent(matches[0]);
-            triggerSwarmIfEnabled();
+            triggerSwarmIfEnabled({ targets: ["#tab-1"] });
         } else {
             openMatchModal(q, matches, "view");
         }
@@ -2056,35 +2056,41 @@
         }
     }
 
-    function loadSwarmScript() {
+    function loadSwarmScript(opts = null) {
         if (swarmLoading) return;
         swarmLoading = true;
+        window.__swarmInitialOpts = opts;
         const script = document.createElement("script");
         script.src = SWARM_SRC;
         script.onload = () => { swarmLoading = false; };
         script.onerror = () => {
             swarmLoading = false;
+            window.__swarmInitialOpts = null;
             script.remove();
             showToast(`Could not load ${SWARM_SRC}`);
         };
         document.head.appendChild(script);
     }
 
-    function playSwarm() {
+    function playSwarm(opts = null) {
         closeSwarmMenu();
         document.activeElement?.blur();
+        if (opts && opts.targets && window.__swarmRebuild) {
+            window.__swarmRebuild.restart(opts);
+            return;
+        }
         requestAnimationFrame(() => {
             if (window.__swarmRebuild) {
-                window.__swarmRebuild.restart();
+                window.__swarmRebuild.restart(opts);
                 return;
             }
-            loadSwarmScript();
+            loadSwarmScript(opts);
         });
     }
 
-    function triggerSwarmIfEnabled() {
+    function triggerSwarmIfEnabled(opts = null) {
         if (!state.swarmEnabled) return;
-        playSwarm();
+        playSwarm(opts);
     }
 
     function toggleSwarm() {

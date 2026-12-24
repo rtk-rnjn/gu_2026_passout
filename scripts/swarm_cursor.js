@@ -324,7 +324,21 @@
         const dark = /dark/.test(hs.colorScheme) && matchMedia("(prefers-color-scheme: dark)").matches;
         return { color: dark ? "rgb(18, 18, 18)" : "rgb(255, 255, 255)", image: "none", from: null };
     }
-    function captureModel(env, shot) {
+    function resolveTargets(targets) {
+        if (!targets) return [];
+        const list = Array.isArray(targets) ? targets : [targets];
+        const found = [];
+        for (const t of list) {
+            if (typeof t === "string") {
+                for (const el of document.querySelectorAll(t)) found.push(el);
+            } else if (t && t.nodeType === 1) {
+                found.push(t);
+            }
+        }
+        const unique = [...new Set(found)];
+        return unique.filter(el => !unique.some(other => other !== el && other.contains(el)));
+    }
+    function captureModel(env, shot, targetEls = null) {
         const { ox, oy, sx, sy, vw, vh } = env.geom();
         const docW = Math.max(env.scrollWidth(), vw);
         const docH = Math.min(Math.max(env.scrollHeight(), vh), MAX_WORLD_H);
@@ -869,7 +883,16 @@
         }
         const rootLayer = env.isRoot ? "world" : "under";
         const rootClip = env.isRoot ? fullClip : viewClip;
-        walk(html, { op: 1, layer: rootLayer, clip: rootClip, zTop: null, posd: false, boxItem: null }, null);
+        if (targetEls && targetEls.length) {
+            for (const el of targetEls) {
+                const inScroller = env.isRoot || (env.scroller && env.scroller !== el && env.scroller.contains(el));
+                const startLayer = inScroller ? "world" : "under";
+                const startClip = startLayer === "world" ? fullClip : viewClip;
+                walk(el, { op: 1, layer: startLayer, clip: startClip, zTop: null, posd: false, boxItem: null }, null);
+            }
+        } else {
+            walk(html, { op: 1, layer: rootLayer, clip: rootClip, zTop: null, posd: false, boxItem: null }, null);
+        }
         const groups = [];
         const kindsSig = n => {
             let s = "";
@@ -1219,7 +1242,7 @@
         return env;
     }
     class View {
-        constructor(env) {
+        constructor(env, targetEls = null) {
             this.env = env;
             this.frozen = null;
             for (const old of document.querySelectorAll("swarm-rebuild, [data-swarm-rebuild]")) old.remove();
@@ -1274,17 +1297,36 @@
             this._ovB = "";
             this._rulersOn = false;
             const pb = env.pageBg;
-            this.bg.style.backgroundColor = pb.color;
             const rgb = (pb.color.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
             const lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
             if (lum < 0.4) this.host.style.setProperty("--ph", "#3B3D42");
-            if (pb.image && pb.image !== "none") {
-                this.bg.style.backgroundImage = pb.image;
-                this.bg.style.backgroundSize = pb.size;
-                this.bg.style.backgroundPosition = pb.position;
-                this.bg.style.backgroundRepeat = pb.repeat;
+            if (targetEls && targetEls.length) {
+                this.bg.style.backgroundColor = "transparent";
+                this.bg.style.transition = "none";
+                for (const el of targetEls) {
+                    const r = el.getBoundingClientRect();
+                    if (r.width < 1 || r.height < 1) continue;
+                    const mask = document.createElement("div");
+                    mask.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none;`;
+                    mask.style.backgroundColor = pb.color;
+                    if (pb.image && pb.image !== "none") {
+                        mask.style.backgroundImage = pb.image;
+                        mask.style.backgroundSize = pb.size;
+                        mask.style.backgroundPosition = pb.position;
+                        mask.style.backgroundRepeat = pb.repeat;
+                    }
+                    this.bg.appendChild(mask);
+                }
+            } else {
+                this.bg.style.backgroundColor = pb.color;
+                if (pb.image && pb.image !== "none") {
+                    this.bg.style.backgroundImage = pb.image;
+                    this.bg.style.backgroundSize = pb.size;
+                    this.bg.style.backgroundPosition = pb.position;
+                    this.bg.style.backgroundRepeat = pb.repeat;
+                }
+                this.makeIntroLogo();
             }
-            this.makeIntroLogo();
             document.documentElement.appendChild(host);
             this.measure();
         }
@@ -2866,7 +2908,9 @@
         }
     }
     class App {
-        constructor() {
+        constructor(opts = null) {
+            this.opts = opts || null;
+            this.targets = resolveTargets(opts && opts.targets);
             this.dead = false;
             this.t0 = performance.now();
             this.tour = false;
@@ -2909,8 +2953,9 @@
         }
         async run() {
             this.env = detectEnv();
-            const shotP = this.loadShot();
-            this.view = new View(this.env);
+            const partial = this.targets.length > 0;
+            const shotP = partial ? Promise.resolve(null) : this.loadShot();
+            this.view = new View(this.env, this.targets);
             this.engine = new Engine(this.view);
             this.sfx = new Sound;
             this.sfx.init();
@@ -2920,13 +2965,38 @@
             this.bind();
             this.last = performance.now();
             this.raf = requestAnimationFrame(t => this.frame(t));
+            const mark = k => this.timing[k] = Math.round(performance.now() - this.t0);
+            if (partial) {
+                this.renderSoundBtn();
+                this.view.bg.classList.add("on");
+                this.view.hud.classList.add("on");
+                this.view.measure();
+                let model;
+                try {
+                    model = captureModel(this.env, null, this.targets);
+                } catch (err) {
+                    console.error("[swarm-rebuild] capture failed", err);
+                    model = { items: [], tasks: [], groups: [], guides: [], docW: 0, docH: 0 };
+                }
+                mark("capture");
+                if (this.dead) return;
+                if (!model.tasks.length) {
+                    stop(false);
+                    return;
+                }
+                this.view.mount(model);
+                this.engine.setModel(model);
+                this.model = model;
+                mark("mount");
+                this.engine.start();
+                return;
+            }
             await nextFrame();
             this.renderSoundBtn();
             this.sfx.intro();
             this.view.bg.classList.add("on");
             this.view.intro.classList.add("on");
             this.view.hud.classList.add("on");
-            const mark = k => this.timing[k] = Math.round(performance.now() - this.t0);
             await sleep(520);
             await unhidePage();
             mark("blank");
@@ -3204,9 +3274,9 @@
     }
     let app = null;
     let lastShot = null;
-    function start() {
+    function start(opts = null) {
         if (app) return;
-        const a = app = new App;
+        const a = app = new App(opts);
         a.run().catch(err => {
             console.error("[swarm-rebuild]", err);
             unhidePage();
@@ -3221,7 +3291,7 @@
         window.__swarmShot = null;
         a.destroy(reveal);
     }
-    function restart() {
+    function restart(opts = null) {
         if (app) {
             const a = app;
             app = null;
@@ -3233,7 +3303,7 @@
             if (a.sfx) a.sfx.close(0.1);
             if (lastShot) a.env.scrollTo(lastShot.at.sy, lastShot.at.sx);
         }
-        start();
+        start(opts);
     }
     window[KEY] = {
         toggle() {
@@ -3242,5 +3312,7 @@
             return app;
         }, debug: { captureModel, detectEnv, Sound }
     };
-    start();
+    const initOpts = window.__swarmInitialOpts || null;
+    window.__swarmInitialOpts = null;
+    start(initOpts);
 })();

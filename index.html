@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CGPA Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     :root {
@@ -28,6 +31,7 @@
       --accent-purple: #a78bfa;
       --accent-rose: #fb7185;
       --accent-red: #f87171;
+      --font-term: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
     * {
@@ -39,14 +43,14 @@
       padding: 0;
       background-color: var(--bg-base);
       color: var(--text-primary);
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 13px;
+      font-family: var(--font-term);
+      font-size: 16px;
       line-height: 1.4;
       height: 100%;
     }
 
     .font-mono-num {
-      font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: var(--font-term);
       font-variant-numeric: tabular-nums;
     }
 
@@ -274,11 +278,16 @@
     }
 
     /* Horizontal bar chart */
+    .hbar-chart {
+      display: grid;
+      grid-template-columns: fit-content(40%) minmax(40px, 1fr) max-content;
+      column-gap: 8px;
+    }
     .hbar-row {
       display: grid;
-      grid-template-columns: minmax(76px, max-content) 1fr minmax(72px, max-content);
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
       align-items: center;
-      gap: 8px;
       padding: 3px 0;
       font-size: 12px;
     }
@@ -1923,7 +1932,7 @@
         return `<div class="text-xs text-[#64748b] py-2">No data available.</div>`;
       }
       const denom = maxVal > 0 ? maxVal : 1.0;
-      return rows
+      const body = rows
         .map(([label, val, valText, color], i) => {
           const isHi = i === highlightIdx;
           const pct = Math.max(0, Math.min(100, (val / denom) * 100));
@@ -1933,12 +1942,13 @@
           const weight = isHi ? "font-bold" : "";
           return `
             <div class="hbar-row">
-              <div class="truncate text-right ${weight}" style="color:${lblColor}" title="${esc(label)}">${esc(label)}</div>
+              <div class="truncate text-left ${weight}" style="color:${lblColor}" title="${esc(label)}">${esc(label)}</div>
               <div class="hbar-track"><div class="hbar-fill" style="width:${pct.toFixed(2)}%;background:${barColor}"></div></div>
-              <div class="font-mono-num text-right ${weight}" style="color:${valColor}">${esc(valText)}</div>
+              <div class="font-mono-num text-right whitespace-nowrap ${weight}" style="color:${valColor}">${esc(valText)}</div>
             </div>`;
         })
         .join("");
+      return `<div class="hbar-chart">${body}</div>`;
     }
 
     function renderBoxplot(t, studentCgpa = null) {
@@ -2192,6 +2202,7 @@
         `<b class="text-[#38bdf8]">${matches.length} matches for '${esc(query)}'</b> <span class="text-[#94a3b8]">(sorted by Enrollment / last-6 ID) | ${hint}</span>`;
       document.getElementById("match-open").textContent = targetMode === "compare" ? "Add" : "Open";
       document.getElementById("match-cmp").classList.toggle("hidden", targetMode === "compare");
+      document.activeElement?.blur();
       renderMatchModalRows();
       document.getElementById("match-modal").classList.remove("hidden");
     }
@@ -3274,7 +3285,10 @@
       document.getElementById("btn-help").addEventListener("click", () => openHelpModal("math_notations"));
       document.getElementById("btn-search-go").addEventListener("click", runGlobalSearch);
       document.getElementById("adm-input").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") runGlobalSearch();
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        e.stopPropagation();
+        runGlobalSearch();
       });
 
       // CSV Upload
@@ -3410,7 +3424,10 @@
       document.getElementById("btn-cmp-clr").addEventListener("click", clearCompare);
       document.getElementById("btn-cmp-add").addEventListener("click", runCompareAdd);
       document.getElementById("cmp-input").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") runCompareAdd();
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        e.stopPropagation();
+        runCompareAdd();
       });
       document.querySelector("#cmp-table thead").addEventListener("click", (e) => {
         const th = e.target.closest("th[data-col]");
